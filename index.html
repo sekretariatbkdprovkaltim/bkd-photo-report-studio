@@ -459,7 +459,7 @@ for(let i=0;i<n;i++){
  const z=photos[i].zoom||1;
  ctx.save();ctx.beginPath();ctx.rect(x,photoAreaY+y,w,h);ctx.clip();
  ctx.translate(x+w/2,photoAreaY+y+h/2);ctx.scale(z,z);ctx.translate(-(x+w/2),-(photoAreaY+y+h/2));
- cover(ctx,im,x,photoAreaY+y,w,h,p.panX||0,p.panY||0);ctx.restore();
+ cover(ctx,im,x,photoAreaY+y,w,h,photos[i].panX||0,photos[i].panY||0);ctx.restore();
 }
 }
 const headGrad=ctx.createLinearGradient(0,0,W,190);headGrad.addColorStop(0,'#102d50');headGrad.addColorStop(1,'#1769aa');ctx.fillStyle=headGrad;ctx.fillRect(0,0,W,192);
