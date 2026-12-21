@@ -1,2 +1,205 @@
-<!DOCTYPE html>
-<html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>BKD Photo Report Studio</title></head><body><h1>BKD Photo Report Studio</h1><p>File utama sedang disiapkan. Silakan muat ulang halaman beberapa saat lagi.</p></body></html>
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#102d50">
+<title>BKD Photo Report Studio</title>
+<style>
+:root{--navy:#102d50;--blue:#1769aa;--sky:#38a6df;--ink:#172638;--muted:#687b8d;--line:#dce5ee;--bg:#f3f6fa}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font:14px/1.45 Inter,Arial,sans-serif;color:var(--ink)}
+header{background:linear-gradient(120deg,var(--navy),var(--blue));color:#fff;padding:18px max(16px,calc((100% - 1240px)/2));display:flex;align-items:center;justify-content:space-between;gap:16px}
+.brand{display:flex;gap:12px;align-items:center}.mark{width:42px;height:42px;border:1px solid #ffffff99;border-radius:12px;display:grid;place-items:center;font-weight:900;font-size:18px}.brand h1{font-size:18px;margin:0}.brand p{font-size:11px;letter-spacing:1px;margin:3px 0 0;color:#d9eafa}
+header .tag{font-size:12px;border:1px solid #ffffff66;border-radius:30px;padding:7px 12px;color:#e5f2fc}
+main{max-width:1240px;margin:22px auto;padding:0 16px;display:grid;grid-template-columns:minmax(290px,390px) minmax(320px,1fr);gap:20px;align-items:start}
+.panel{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 5px 20px #17385b0a}
+h2{font-size:16px;margin:0 0 15px}.group{padding-bottom:15px;margin-bottom:15px;border-bottom:1px solid #edf1f5}.group:last-child{border:0;margin:0;padding:0}
+label{display:block;font-size:12px;font-weight:700;color:#41566d;margin:0 0 6px}
+input[type=text],input[type=date],textarea,select{width:100%;border:1px solid var(--line);border-radius:9px;padding:10px 11px;font:inherit;font-size:13px;color:var(--ink);background:white}
+textarea{min-height:64px;resize:vertical}
+.row{display:flex;gap:9px}.row>*{flex:1;min-width:0}.field{margin-bottom:11px}
+.upload{display:block;border:1.5px dashed #9eb6cc;background:#f7fbff;border-radius:12px;padding:18px;text-align:center;cursor:pointer}.upload strong{display:block;font-size:13px}.upload small{color:var(--muted);font-size:11px}.upload input{display:none}
+button{border:0;border-radius:9px;padding:10px 13px;font-weight:700;font-size:12px;cursor:pointer;background:#eaf2f9;color:var(--navy)}button.primary{background:var(--blue);color:#fff}button:disabled{opacity:.4;cursor:not-allowed}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap}.toolbar button{flex:1}
+.photo-list{display:grid;gap:7px;margin-top:10px;max-height:220px;overflow:auto}.photo-item{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:9px;padding:6px}.photo-item.active{border:2px solid var(--sky);background:#f3faff}.photo-item img{width:42px;height:42px;object-fit:cover;border-radius:6px}.photo-item span{font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}.photo-item button{padding:6px 8px;color:#a33}
+.range-line{display:flex;align-items:center;gap:8px}.range-line input{width:100%;accent-color:var(--blue)}.range-line output{width:38px;text-align:right;font-size:11px;color:var(--muted)}
+.preview-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.preview-head h2{margin:0}.preview-head span{font-size:11px;color:var(--muted)}
+.stage-wrap{background:#e9eef4;border-radius:14px;padding:16px;display:flex;justify-content:center}
+#stage{width:min(100%,390px);aspect-ratio:9/16;background:var(--navy);position:relative;overflow:hidden;display:flex;flex-direction:column;color:white;box-shadow:0 10px 35px #152b4430;user-select:none}
+.stage-head{height:14%;flex:none;background:linear-gradient(120deg,#102d50,#1769aa);padding:4% 6%;display:flex;align-items:center;gap:10px}
+.logo{width:42px;height:42px;flex:none;border:1px solid #ffffff99;border-radius:9px;background:#ffffff17;display:grid;place-items:center;font-weight:900}.agency{font-size:9px;letter-spacing:1.2px;font-weight:700}.agency b{display:block;font-size:11px;letter-spacing:.2px;margin-top:3px}
+#stageTitle{font-size:clamp(13px,4vw,20px);font-weight:800;line-height:1.13;margin:0 0 5px;overflow-wrap:anywhere}#stageMeta{font-size:9px;color:#e3eff8;line-height:1.45}
+.photo-area{position:relative;flex:1;min-height:0;background:#d7e0e9;overflow:hidden}
+#photoGrid{width:100%;height:100%;display:grid;gap:3px;position:relative}
+.photo-cell{min-width:0;min-height:0;overflow:hidden;position:relative;background:#c9d8e5;touch-action:none;border:0}
+.photo-cell.selected{outline:3px solid var(--sky);outline-offset:-3px;z-index:2}
+.photo-cell img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;user-select:none}
+.photo-cell .empty{height:100%;display:grid;place-items:center;color:#60758a;font-size:12px}
+.photo-area.free #photoGrid{display:block}.photo-area.free .photo-cell{position:absolute;border:1px solid #ffffffbb}
+.stage-foot{height:26%;flex:none;background:var(--navy);padding:4.5% 6% 3%;display:flex;flex-direction:column;justify-content:center}
+.eyebrow{font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:#cdeaff;font-weight:700;margin-bottom:7px}
+#stageDesc{font-size:10px;line-height:1.4;color:#fff;white-space:pre-wrap;overflow-wrap:anywhere}
+.footline{width:38px;height:2px;background:#d6ad60;margin-top:10px}
+.hint{font-size:11px;color:var(--muted);line-height:1.5;margin:10px 0 0}
+@media(max-width:850px){main{grid-template-columns:1fr}.preview-panel{order:-1}.stage-wrap{padding:10px}#stage{width:min(100%,360px)}header .tag{display:none}}
+</style>
+</head>
+<body>
+<header><div class="brand"><div class="mark">BKD</div><div><h1>BKD Photo Report Studio</h1><p>DOKUMENTASI KEGIATAN • PEMPROV KALTIM</p></div></div><div class="tag">PHOTO REPORT MAKER</div></header>
+<main>
+<section class="panel">
+<h2>Pengaturan dokumentasi</h2>
+<div class="group">
+<div class="field"><label for="title">Judul kegiatan</label><input id="title" type="text" maxlength="120" value="Dokumentasi Kegiatan" placeholder="Masukkan judul kegiatan"></div>
+<div class="row"><div class="field"><label for="date">Tanggal kegiatan</label><input id="date" type="date"></div><div class="field"><label for="location">Lokasi</label><input id="location" type="text" placeholder="Contoh: Samarinda"></div></div>
+<div class="field"><label for="desc">Keterangan singkat</label><textarea id="desc" placeholder="Tuliskan ringkasan kegiatan..."></textarea></div>
+</div>
+<div class="group">
+<label class="upload"><strong>＋ Pilih foto dokumentasi</strong><small>Unggah beberapa foto sekaligus dari HP atau komputer</small><input id="files" type="file" accept="image/*" multiple></label>
+<div class="photo-list" id="photoList"></div>
+<div class="toolbar" style="margin-top:9px"><button id="remove" disabled>Hapus foto terpilih</button><button id="clear">Hapus semua</button></div>
+<p class="hint">Pilih salah satu foto pada daftar atau pratinjau untuk mengatur zoom dan ukuran bingkai.</p>
+</div>
+<div class="group">
+<label>Mode tata letak</label>
+<div class="row"><button id="gridMode" class="primary">Grid fleksibel</button><button id="freeMode">Kanvas bebas</button></div>
+<div class="row" style="margin-top:10px"><div class="field"><label for="cols">Jumlah kolom</label><select id="cols"><option value="1">1 kolom</option><option value="2" selected>2 kolom</option><option value="3">3 kolom</option><option value="4">4 kolom</option></select></div><div class="field"><label for="gap">Jarak foto</label><select id="gap"><option value="0">Rapat</option><option value="3" selected>Normal</option><option value="8">Lebar</option></select></div></div>
+</div>
+<div class="group">
+<label>Pengaturan foto terpilih</label>
+<div class="field"><label for="zoom">Zoom foto</label><div class="range-line"><input id="zoom" type="range" min="1" max="3" step=".05" value="1" disabled><output id="zoomVal">1.00×</output></div></div>
+<div class="row"><div class="field"><label for="width">Lebar bingkai (mode bebas)</label><div class="range-line"><input id="width" type="range" min="15" max="100" value="48" disabled><output id="widthVal">48%</output></div></div><div class="field"><label for="height">Tinggi bingkai</label><div class="range-line"><input id="height" type="range" min="8" max="70" value="28" disabled><output id="heightVal">28%</output></div></div></div>
+<div class="toolbar"><button id="front" disabled>Naikkan lapisan</button><button id="reset" disabled>Reset zoom</button></div>
+</div>
+<div class="toolbar"><button id="download" class="primary">Unduh PNG 1080 × 1920</button></div>
+<p class="hint">Foto diproses di browser perangkat ini. File foto tidak dikirim ke server.</p>
+</section>
+<section class="panel preview-panel">
+<div class="preview-head"><h2>Pratinjau laporan</h2><span>Rasio Instagram Story 9:16</span></div>
+<div class="stage-wrap"><div id="stage">
+<div class="stage-head"><div class="logo">BKD</div><div><div class="agency">BADAN KEPEGAWAIAN DAERAH<b>PROVINSI KALIMANTAN TIMUR</b></div></div></div>
+<div class="photo-area" id="photoArea"><div id="photoGrid"><div class="photo-cell"><div class="empty">Foto dokumentasi akan tampil di sini</div></div></div></div>
+<div class="stage-foot"><div class="eyebrow">LAPORAN DOKUMENTASI KEGIATAN</div><div id="stageTitle">Dokumentasi Kegiatan</div><div id="stageMeta"></div><div id="stageDesc"></div><div class="footline"></div></div>
+</div></div>
+<p class="hint">Dalam mode Kanvas Bebas, tarik foto pada pratinjau untuk memindahkan posisinya. Geser kontrol lebar dan tinggi untuk mengubah ukuran bingkai.</p>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let photos=[],selected=null,mode='grid',nextId=1,drag=null;
+const photoArea=$('photoArea'),photoGrid=$('photoGrid');
+$('date').value=new Date().toISOString().slice(0,10);
+function fmtDate(v){if(!v)return '';const d=new Date(v+'T00:00:00');return new Intl.DateTimeFormat('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(d)}
+function selectedPhoto(){return photos.find(p=>p.id===selected)}
+function updateText(){
+ $('stageTitle').textContent=$('title').value.trim()||'Dokumentasi Kegiatan';
+ const meta=[$('date').value?fmtDate($('date').value):'', $('location').value.trim()].filter(Boolean);
+ $('stageMeta').textContent=meta.join('  •  ');
+ $('stageDesc').textContent=$('desc').value;
+}
+function updateControls(){
+ const p=selectedPhoto(),yes=!!p;
+ ['remove','zoom','width','height','front','reset'].forEach(id=>$(id).disabled=!yes);
+ if(p){$('zoom').value=p.zoom;$('width').value=Math.round(p.w*100);$('height').value=Math.round(p.h*100)}
+ $('zoomVal').textContent=yes?p.zoom.toFixed(2)+'×':'1.00×';
+ $('widthVal').textContent=yes?Math.round(p.w*100)+'%':'48%';
+ $('heightVal').textContent=yes?Math.round(p.h*100)+'%':'28%';
+}
+function placeDefaults(){
+ const cols=Number($('cols').value),rows=Math.ceil(photos.length/cols);
+ photos.forEach((p,i)=>{if(!p.free)p.free={x:(i%cols)/cols,y:Math.floor(i/cols)/Math.max(rows,1),w:1/cols,h:1/Math.max(rows,1),z:i}});
+}
+function render(){
+ placeDefaults();
+ photoArea.classList.toggle('free',mode==='free');
+ photoGrid.innerHTML='';
+ if(!photos.length){photoGrid.style.gridTemplateColumns='1fr';photoGrid.style.gridTemplateRows='1fr';photoGrid.innerHTML='<div class="photo-cell"><div class="empty">Foto dokumentasi akan tampil di sini</div></div>'}
+ else if(mode==='grid'){
+  const cols=Number($('cols').value),rows=Math.ceil(photos.length/cols);
+  photoGrid.style.gridTemplateColumns='repeat('+cols+',minmax(0,1fr))';photoGrid.style.gridTemplateRows='repeat('+rows+',minmax(0,1fr))';photoGrid.style.gap=$('gap').value+'px';
+  photos.forEach(p=>photoGrid.appendChild(makeCell(p)));
+ }else{
+  photoGrid.style.gridTemplateColumns='';photoGrid.style.gridTemplateRows='';photoGrid.style.gap='0';
+  [...photos].sort((a,b)=>a.free.z-b.free.z).forEach(p=>{const el=makeCell(p);el.style.left=(p.free.x*100)+'%';el.style.top=(p.free.y*100)+'%';el.style.width=(p.free.w*100)+'%';el.style.height=(p.free.h*100)+'%';el.style.zIndex=p.free.z;photoGrid.appendChild(el)});
+ }
+ $('photoList').innerHTML='';
+ photos.forEach(p=>{
+  const item=document.createElement('div');item.className='photo-item'+(p.id===selected?' active':'');
+  const img=document.createElement('img');img.src=p.url;
+  const name=document.createElement('span');name.textContent=p.name;
+  const btn=document.createElement('button');btn.textContent='×';btn.title='Hapus foto';btn.onclick=e=>{e.stopPropagation();removePhoto(p.id)};
+  item.append(img,name,btn);item.onclick=()=>select(p.id);$('photoList').appendChild(item);
+ });
+ updateControls();updateText();
+}
+function makeCell(p){
+ const el=document.createElement('div');el.className='photo-cell'+(p.id===selected?' selected':'');el.dataset.id=p.id;
+ const img=document.createElement('img');img.src=p.url;img.alt=p.name;img.draggable=false;img.style.transform='scale('+p.zoom+')';el.appendChild(img);
+ el.addEventListener('pointerdown',e=>{
+  select(p.id);if(mode!=='free'||e.target.closest('button'))return;
+  e.preventDefault();el.setPointerCapture(e.pointerId);drag={id:p.id,x:e.clientX,y:e.clientY,origX:p.free.x,origY:p.free.y};
+ });
+ el.addEventListener('pointermove',e=>{
+  if(!drag||drag.id!==p.id)return;
+  const r=photoGrid.getBoundingClientRect(),dx=(e.clientX-drag.x)/r.width,dy=(e.clientY-drag.y)/r.height;
+  p.free.x=Math.max(0,Math.min(1-p.free.w,drag.origX+dx));p.free.y=Math.max(0,Math.min(1-p.free.h,drag.origY+dy));
+  el.style.left=(p.free.x*100)+'%';el.style.top=(p.free.y*100)+'%';
+ });
+ el.addEventListener('pointerup',()=>drag=null);el.addEventListener('pointercancel',()=>drag=null);
+ return el;
+}
+function select(id){selected=id;render()}
+function removePhoto(id){const i=photos.findIndex(p=>p.id===id);if(i<0)return;URL.revokeObjectURL(photos[i].url);photos.splice(i,1);if(selected===id)selected=photos[0]?.id??null;render()}
+$('files').addEventListener('change',e=>{
+ [...e.target.files].forEach(file=>{if(!file.type.startsWith('image/'))return;photos.push({id:nextId++,name:file.name,file,url:URL.createObjectURL(file),zoom:1,free:null})});
+ if(!selected&&photos.length)selected=photos[0].id;render();e.target.value='';
+});
+$('remove').onclick=()=>selectedPhoto()&&removePhoto(selected);
+$('clear').onclick=()=>{photos.forEach(p=>URL.revokeObjectURL(p.url));photos=[];selected=null;render()};
+$('gridMode').onclick=()=>{mode='grid';$('gridMode').className='primary';$('freeMode').className='';render()};
+$('freeMode').onclick=()=>{mode='free';$('freeMode').className='primary';$('gridMode').className='';render()};
+['title','date','location','desc'].forEach(id=>$(id).addEventListener('input',updateText));
+['cols','gap'].forEach(id=>$(id).addEventListener('change',render));
+$('zoom').oninput=e=>{const p=selectedPhoto();if(!p)return;p.zoom=Number(e.target.value);$('zoomVal').textContent=p.zoom.toFixed(2)+'×';const el=photoGrid.querySelector('[data-id="'+p.id+'"] img');if(el)el.style.transform='scale('+p.zoom+')'};
+$('width').oninput=e=>{const p=selectedPhoto();if(!p||mode!=='free')return;p.free.w=Number(e.target.value)/100;$('widthVal').textContent=e.target.value+'%';render()};
+$('height').oninput=e=>{const p=selectedPhoto();if(!p||mode!=='free')return;p.free.h=Number(e.target.value)/100;$('heightVal').textContent=e.target.value+'%';render()};
+$('front').onclick=()=>{const p=selectedPhoto();if(!p)return;p.free.z=Math.max(...photos.map(x=>x.free.z))+1;render()};
+$('reset').onclick=()=>{const p=selectedPhoto();if(!p)return;p.zoom=1;render()};
+function loadImg(url){return new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=reject;im.src=url})}
+function cover(ctx,img,x,y,w,h,zoom=1){
+ const scale=Math.max(w/img.width,h/img.height)*zoom,sw=w/scale,sh=h/scale,sx=(img.width-sw)/2,sy=(img.height-sh)/2;
+ ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();ctx.drawImage(img,sx,sy,sw,sh,x,y,w,h);ctx.restore();
+}
+function rr(ctx,x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r)}
+$('download').onclick=async()=>{
+ if(!photos.length){alert('Silakan unggah foto dokumentasi terlebih dahulu.');return}
+ const btn=$('download');btn.disabled=true;btn.textContent='Menyiapkan PNG…';
+ try{
+  const W=1080,H=1920,head=270,foot=500,py=head,ph=H-head-foot,gap=Number($('gap').value)*3;
+  const c=document.createElement('canvas');c.width=W;c.height=H;const ctx=c.getContext('2d');
+  const grad=ctx.createLinearGradient(0,0,W,head);grad.addColorStop(0,'#102d50');grad.addColorStop(1,'#1769aa');ctx.fillStyle=grad;ctx.fillRect(0,0,W,head);
+  ctx.fillStyle='#ffffff';rr(ctx,58,54,125,125,24);ctx.fill();ctx.fillStyle='#102d50';ctx.font='bold 38px Arial';ctx.textAlign='center';ctx.fillText('BKD',120,132);
+  ctx.textAlign='left';ctx.fillStyle='#ffffff';ctx.font='bold 24px Arial';ctx.fillText('BADAN KEPEGAWAIAN DAERAH',215,90);ctx.font='bold 34px Arial';ctx.fillText('PROVINSI KALIMANTAN TIMUR',215,143);
+  const imgs=await Promise.all(photos.map(p=>loadImg(p.url)));
+  ctx.fillStyle='#d7e0e9';ctx.fillRect(0,py,W,ph);
+  if(mode==='grid'){
+   const cols=Number($('cols').value),rows=Math.ceil(photos.length/cols),cw=(W-gap*(cols-1))/cols,ch=(ph-gap*(rows-1))/rows;
+   photos.forEach((p,i)=>{const x=(i%cols)*(cw+gap),y=py+Math.floor(i/cols)*(ch+gap);cover(ctx,imgs[i],x,y,cw,ch,p.zoom)});
+  }else{
+   photos.forEach((p,i)=>{const q=p.free;cover(ctx,imgs[i],q.x*W,py+q.y*ph,q.w*W,q.h*ph,p.zoom)});
+  }
+  ctx.fillStyle='#102d50';ctx.fillRect(0,H-foot,W,foot);
+  ctx.fillStyle='#cdeaff';ctx.font='bold 23px Arial';ctx.fillText('LAPORAN DOKUMENTASI KEGIATAN',65,H-foot+75);
+  let title=$('title').value.trim()||'Dokumentasi Kegiatan';ctx.fillStyle='#fff';ctx.font='bold 48px Arial';
+  const words=title.split(/\s+/);let lines=[],line='';words.forEach(word=>{const test=line?line+' '+word:word;if(ctx.measureText(test).width>940&&line){lines.push(line);line=word}else line=test});if(line)lines.push(line);lines=lines.slice(0,4);
+  lines.forEach((t,i)=>ctx.fillText(t,65,H-foot+155+i*58));
+  const meta=[$('date').value?fmtDate($('date').value):'', $('location').value.trim()].filter(Boolean).join('  •  ');
+  let y=H-foot+155+lines.length*58+35;ctx.font='27px Arial';ctx.fillStyle='#e3eff8';if(meta){ctx.fillText(meta,65,y);y+=52}
+  const desc=$('desc').value.trim();if(desc){ctx.font='26px Arial';let dline='';const dlines=[];desc.split(/\s+/).forEach(word=>{const test=dline?dline+' '+word:word;if(ctx.measureText(test).width>940&&dline){dlines.push(dline);dline=word}else dline=test});if(dline)dlines.push(dline);dlines.slice(0,3).forEach((t,i)=>ctx.fillText(t,65,y+i*38))}
+  ctx.fillStyle='#d6ad60';ctx.fillRect(65,H-38,115,6);
+  const blob=await new Promise(resolve=>c.toBlob(resolve,'image/png'));const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='BKD-Photo-Report.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+ }catch(err){console.error(err);alert('Gagal membuat PNG. Coba kurangi ukuran atau jumlah foto.')}
+ finally{btn.disabled=false;btn.textContent='Unduh PNG 1080 × 1920'}
+};
+render();
+</script>
+</body></html>
