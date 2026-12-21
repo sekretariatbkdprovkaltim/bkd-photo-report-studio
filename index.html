@@ -42,7 +42,7 @@ button.primary,button.secondary{border:0;border-radius:10px;padding:12px 15px;fo
 .resize-handle.tl{left:3px;top:3px;cursor:nwse-resize}
 \n.photo-cell img{pointer-events:none;-webkit-user-drag:none}
  .photo-cell.selected{outline:3px solid #38a6df;outline-offset:-3px;z-index:5}
-.photo-cell.is-dragging{opacity:.45;outline:2px dashed #1769aa;outline-offset:-3px}
+.photo-cell.is-dragging{opacity:.45;outline:2px dashed #1769aa;outline-offset:-3px}.photo-cell.is-panning{cursor:grabbing}.photo-cell img{transition:object-position .03s linear}
 .photo-resize-grip{position:absolute;right:5px;bottom:5px;width:22px;height:22px;border-radius:6px;background:#102d50dd;border:1px solid #fff;cursor:nwse-resize;touch-action:none;z-index:3}
 .photo-resize-grip:before{content:"↘";display:block;color:#fff;font-size:16px;line-height:20px;text-align:center;font-weight:700}
 
@@ -289,33 +289,36 @@ function renderGrid(){
    const place=result.placements[i];cell.style.gridColumn=`${place.col+1} / span ${place.colSpan}`;cell.style.gridRow=`${place.row+1} / span ${place.rowSpan}`;
    cell.dataset.photoIndex=i;
    cell.title='Tekan dan geser untuk menukar posisi foto';
-   let dragStart=null,dragMoved=false;
+   let dragStart=null,dragMoved=false,panGesture=false;
    cell.addEventListener('pointerdown',e=>{
      if(e.target.closest('.photo-resize-grip'))return;
      if(e.pointerType==='mouse'&&e.button!==0)return;
-     dragStart={x:e.clientX,y:e.clientY,id:e.pointerId};
-     dragMoved=false;
+     selectedFreeTile=i;renderFreeSelection();
+     panGesture=(p.zoom||1)>1.01;
+     dragStart={x:e.clientX,y:e.clientY,id:e.pointerId,panX:p.panX||0,panY:p.panY||0};dragMoved=false;
+     if(panGesture){try{cell.setPointerCapture(e.pointerId);}catch(_){} }
    });
    cell.addEventListener('pointermove',e=>{
      if(!dragStart||dragStart.id!==e.pointerId)return;
-     if(Math.hypot(e.clientX-dragStart.x,e.clientY-dragStart.y)>8){
-       dragMoved=true;cell.classList.add('is-dragging');
-     }
+     const dx=e.clientX-dragStart.x,dy=e.clientY-dragStart.y;
+     if(Math.hypot(dx,dy)>5)dragMoved=true;
+     if(panGesture&&dragMoved){
+       p.panX=Math.max(-1,Math.min(1,dragStart.panX-dx/Math.max(1,cell.clientWidth)*(2/(p.zoom||1))));
+       p.panY=Math.max(-1,Math.min(1,dragStart.panY-dy/Math.max(1,cell.clientHeight)*(2/(p.zoom||1))));
+       img.style.objectPosition=`${50+p.panX*50}% ${50+p.panY*50}%`;cell.classList.add('is-panning');
+     }else if(dragMoved)cell.classList.add('is-dragging');
    });
    cell.addEventListener('pointerup',e=>{
      if(!dragStart||dragStart.id!==e.pointerId)return;
-     const moved=dragMoved;dragStart=null;dragMoved=false;cell.classList.remove('is-dragging');
-     if(!moved)return;
+     const moved=dragMoved,wasPan=panGesture;dragStart=null;dragMoved=false;panGesture=false;cell.classList.remove('is-dragging','is-panning');
+     if(wasPan||!moved)return;
      const target=document.elementFromPoint(e.clientX,e.clientY)?.closest('.photo-cell');
      if(!target||!grid.contains(target))return;
      const from=Number(cell.dataset.photoIndex),to=Number(target.dataset.photoIndex);
-     if(Number.isInteger(from)&&Number.isInteger(to)&&from!==to&&photos[from]&&photos[to]){
-       [photos[from],photos[to]]=[photos[to],photos[from]];
-       render();
-     }
+     if(Number.isInteger(from)&&Number.isInteger(to)&&from!==to&&photos[from]&&photos[to]){[photos[from],photos[to]]=[photos[to],photos[from]];render();}
    });
-   cell.addEventListener('pointercancel',()=>{dragStart=null;dragMoved=false;cell.classList.remove('is-dragging');});
-   const img=document.createElement('img');img.src=p.url;img.alt='Foto kegiatan '+(i+1);img.style.objectFit=fitMode;img.style.transform=`scale(${p.zoom||1})`;img.style.transformOrigin='center center';
+   cell.addEventListener('pointercancel',()=>{dragStart=null;dragMoved=false;panGesture=false;cell.classList.remove('is-dragging','is-panning');});
+   const img=document.createElement('img');img.src=p.url;img.alt='Foto kegiatan '+(i+1);img.style.objectFit=fitMode;img.style.objectPosition=`${50+(p.panX||0)*50}% ${50+(p.panY||0)*50}%`;img.style.transform=`scale(${p.zoom||1})`;img.style.transformOrigin='center center';
    if(fitMode==='contain')cell.style.background='#102d50';
    cell.appendChild(img);
    const grip=document.createElement('span');grip.className='photo-resize-grip';grip.title='Tarik untuk mengubah ukuran foto';grip.setAttribute('aria-label','Ubah ukuran foto');
@@ -417,14 +420,14 @@ function setSelectedZoom(value){
  photos[selectedFreeTile].zoom=Math.max(1,Math.min(3,value));
  const cell=document.querySelectorAll('.photo-cell')[selectedFreeTile];
  const img=cell?.querySelector('img');
- if(img)img.style.transform=`scale(${photos[selectedFreeTile].zoom})`;
+ if(img){img.style.transform=`scale(${photos[selectedFreeTile].zoom})`;img.style.objectPosition=`${50+(photos[selectedFreeTile].panX||0)*50}% ${50+(photos[selectedFreeTile].panY||0)*50}%`;}
  const z=Math.round(photos[selectedFreeTile].zoom*100);
  $('photoZoom').value=z;$('zoomValue').textContent=z+'%';
 }
 $('photoZoom').addEventListener('input',e=>setSelectedZoom(Number(e.target.value)/100));
 $('zoomIn').addEventListener('click',()=>setSelectedZoom((photos[selectedFreeTile]?.zoom||1)+.1));
 $('zoomOut').addEventListener('click',()=>setSelectedZoom((photos[selectedFreeTile]?.zoom||1)-.1));
-$('zoomReset').addEventListener('click',()=>setSelectedZoom(1));
+$('zoomReset').addEventListener('click',()=>{if(photos[selectedFreeTile]){photos[selectedFreeTile].panX=0;photos[selectedFreeTile].panY=0;}setSelectedZoom(1);renderGrid();});
 $('fitMode').addEventListener('change',e=>{fitMode=e.target.value;renderGrid();});
 $('orientation').addEventListener('change',e=>{orientation=e.target.value;renderGrid();});
 function loadImage(url){return new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=reject;im.src=url;});}
@@ -456,7 +459,7 @@ for(let i=0;i<n;i++){
  const z=photos[i].zoom||1;
  ctx.save();ctx.beginPath();ctx.rect(x,photoAreaY+y,w,h);ctx.clip();
  ctx.translate(x+w/2,photoAreaY+y+h/2);ctx.scale(z,z);ctx.translate(-(x+w/2),-(photoAreaY+y+h/2));
- cover(ctx,im,x,photoAreaY+y,w,h);ctx.restore();
+ cover(ctx,im,x,photoAreaY+y,w,h,p.panX||0,p.panY||0);ctx.restore();
 }
 }
 const headGrad=ctx.createLinearGradient(0,0,W,190);headGrad.addColorStop(0,'#102d50');headGrad.addColorStop(1,'#1769aa');ctx.fillStyle=headGrad;ctx.fillRect(0,0,W,192);
@@ -533,13 +536,13 @@ if(meta)ctx.fillText(meta,left,metaY);
 ctx.font=(fontSizes.desc*3)+'px Arial';
 if($('desc').value)wrapText(ctx,$('desc').value,left,Math.min(1885,metaY+42),950,fontSizes.desc*3,1);
 return await new Promise(resolve=>c.toBlob(resolve,'image/png'));}
-function cover(ctx,img,x,y,w,h){
+function cover(ctx,img,x,y,w,h,panX=0,panY=0){
  if(fitMode==='contain'){
    ctx.fillStyle='#102d50';ctx.fillRect(x,y,w,h);
    const scale=Math.min(w/img.width,h/img.height),dw=img.width*scale,dh=img.height*scale;
    ctx.drawImage(img,x+(w-dw)/2,y+(h-dh)/2,dw,dh);
  }else{
-   const scale=Math.max(w/img.width,h/img.height),sw=w/scale,sh=h/scale,sx=(img.width-sw)/2,sy=(img.height-sh)/2;
+   const scale=Math.max(w/img.width,h/img.height),sw=w/scale,sh=h/scale,sx=(img.width-sw)/2*(1+panX),sy=(img.height-sh)/2*(1+panY);
    ctx.drawImage(img,sx,sy,sw,sh,x,y,w,h);
  }
 }
