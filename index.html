@@ -207,7 +207,7 @@ main{padding:0 12px}.photo-item{align-items:flex-start;padding:10px;gap:10px}.ph
  <div class="mobile-editor-controls">
   <div class="mobile-editor-tabs"><button type="button" class="active" data-mobile-tab="foto">Foto</button><button type="button" data-mobile-tab="zoom">Zoom</button><button type="button" data-mobile-tab="masker">Masker</button></div>
   <div class="mobile-editor-pane active" data-mobile-pane="foto"><label>Geser foto untuk mengatur komposisi. Gunakan tab Zoom untuk memperbesar.</label><div class="mobile-editor-actions"><button type="button" id="mobilePhotoReset">Reset posisi</button></div></div>
-  <div class="mobile-editor-pane" data-mobile-pane="zoom"><label>Zoom foto: <strong id="mobileZoomValue">100%</strong></label><input id="mobileZoomRange" type="range" min="100" max="300" step="5" value="100"><div class="mobile-editor-actions"><button type="button" id="mobileZoomMinus">−</button><button type="button" id="mobileZoomPlus">+</button><button type="button" id="mobileZoomReset">Reset</button></div></div>
+  <div class="mobile-editor-pane" data-mobile-pane="zoom"><label>Zoom foto: <strong id="mobileZoomValue">100%</strong></label><input id="mobileZoomRange" type="range" min="100" max="400" step="5" value="100"><div class="mobile-editor-actions"><button type="button" id="mobileZoomMinus">−</button><button type="button" id="mobileZoomPlus">+</button><button type="button" id="mobileZoomReset">Reset</button></div></div>
   <div class="mobile-editor-pane" data-mobile-pane="masker"><label class="checkrow"><input type="checkbox" id="mobileMaskEnabled"> Aktifkan masker putih</label><label>Ukuran masker: <strong id="mobileMaskSizeValue">12%</strong></label><input id="mobileMaskSize" type="range" min="2" max="35" value="12"><label>Kelembutan tepi: <strong id="mobileMaskSoftValue">18%</strong></label><input id="mobileMaskSoft" type="range" min="1" max="50" value="18"><div class="mobile-editor-actions"><button type="button" id="mobileMaskReset">Reset posisi masker</button></div></div>
  </div>
 </div>
@@ -332,7 +332,7 @@ document.querySelectorAll('[data-mobile-tab]').forEach(b=>b.addEventListener('cl
 $('mobileEditorDone').addEventListener('click',closeMobileEditor);
 $('mobileZoomRange').addEventListener('input',e=>{const p=photos[mobileEditorIndex];if(!p)return;p.zoom=Number(e.target.value)/100;syncMobileEditor();});
 $('mobileZoomMinus').addEventListener('click',()=>{const p=photos[mobileEditorIndex];if(p){p.zoom=Math.max(1,(p.zoom||1)-.1);syncMobileEditor();}});
-$('mobileZoomPlus').addEventListener('click',()=>{const p=photos[mobileEditorIndex];if(p){p.zoom=Math.min(3,(p.zoom||1)+.1);syncMobileEditor();}});
+$('mobileZoomPlus').addEventListener('click',()=>{const p=photos[mobileEditorIndex];if(p){p.zoom=Math.min(4,(p.zoom||1)+.1);syncMobileEditor();}});
 $('mobileZoomReset').addEventListener('click',()=>{const p=photos[mobileEditorIndex];if(p){p.zoom=1;p.panX=0;p.panY=0;syncMobileEditor();}});
 $('mobilePhotoReset').addEventListener('click',()=>{const p=photos[mobileEditorIndex];if(p){p.panX=0;p.panY=0;syncMobileEditor();}});
 $('mobileMaskEnabled').addEventListener('change',e=>{const p=photos[mobileEditorIndex];if(p){p.mask.enabled=e.target.checked;syncMobileEditor();}});
