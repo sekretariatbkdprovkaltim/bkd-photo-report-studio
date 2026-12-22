@@ -60,7 +60,9 @@ button.primary,button.secondary{border:0;border-radius:10px;padding:12px 15px;fo
 #canvas .footerline{height:2px;width:38px;background:#d6ad60;margin-bottom:9px}
 .hint{font-size:11px;color:var(--muted);line-height:1.5;margin:12px 0 0}
 @media(max-width:800px){main{grid-template-columns:1fr;margin:14px auto;gap:14px}.stage{min-height:auto;padding:12px}#canvas{width:min(100%,340px)}header{padding:16px 18px}.tag{display:none}}
-@media(max-width:420px){.panel{padding:15px}.layout-grid{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:800px){
+main{padding:0 12px}.photo-item{align-items:flex-start;padding:10px;gap:10px}.photo-item img{width:58px;height:58px;flex:0 0 58px}.photo-item .pname{min-width:0}.photo-item button{min-width:42px;min-height:42px;font-size:18px}.photo-item input[type=range]{height:34px;touch-action:pan-y}.photo-item select{min-height:40px;font-size:13px!important}.gradient-toggle{font-size:12px;min-height:36px}.gradient-toggle input{width:20px;height:20px}.photo-white-mask,.photo-gradient{touch-action:none}.gradient-drag-handle{width:30px;height:30px;border-width:3px}.photo-resize-grip{width:34px;height:34px;right:4px;bottom:4px}.photo-resize-grip:before{font-size:22px;line-height:31px}.photo-cell.free-tile .resize-handle{width:28px;height:28px}#freeZoomControls{position:sticky;top:8px;z-index:40;box-shadow:0 4px 14px #102d5020}#freeZoomControls button{min-height:44px;font-size:14px}#photoZoom{height:34px;touch-action:pan-x}.stage{padding:8px}}
+@media(max-width:420px){.panel{padding:13px}.layout-grid{grid-template-columns:repeat(3,1fr)}#canvas{width:min(100%,340px)}.photo-item{padding:8px}.photo-item .pname{font-size:12px}}
 </style>
 </head>
 <body>
@@ -246,6 +248,13 @@ function bindFreeTile(cell,index){
  cell.addEventListener('pointerup',finish);
  cell.addEventListener('pointercancel',finish);
 }
+function bindPinchZoom(cell,photo,index){
+ let points=new Map(),startDistance=0,startZoom=1;
+ const distance=()=>{const a=[...points.values()];return a.length<2?0:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);};
+ cell.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch')return;points.set(e.pointerId,{x:e.clientX,y:e.clientY});if(points.size===2){startDistance=distance();startZoom=photo.zoom||1;e.preventDefault();e.stopPropagation();}},{passive:false});
+ cell.addEventListener('pointermove',e=>{if(e.pointerType!=='touch'||!points.has(e.pointerId))return;points.set(e.pointerId,{x:e.clientX,y:e.clientY});if(points.size>=2&&startDistance>0){e.preventDefault();e.stopPropagation();photo.zoom=Math.max(1,Math.min(3,startZoom*distance()/startDistance));const img=cell.querySelector('img');if(img)img.style.transform='scale('+photo.zoom+')';if(index===selectedFreeTile){const z=Math.round(photo.zoom*100);$('photoZoom').value=z;$('zoomValue').textContent=z+'%';}}},{passive:false});
+ const finish=e=>{points.delete(e.pointerId);if(points.size<2)startDistance=0;};cell.addEventListener('pointerup',finish);cell.addEventListener('pointercancel',finish);
+}
 function applyFreeGeometry(cell,index){
  const g=photos[index].free;
  cell.style.left=(g.x*100)+'%';cell.style.top=(g.y*100)+'%';
@@ -272,7 +281,7 @@ function renderFreeGrid(grid){
   const cell=document.createElement('div');cell.className='photo-cell free-tile'+(i===selectedFreeTile?' selected':'');
   const img=document.createElement('img');img.src=p.url;img.alt='Foto '+(i+1);img.style.objectFit=fitMode;img.style.transform=`scale(${p.zoom||1})`;img.style.transformOrigin='center center';cell.appendChild(img);
   ['tl','tr','bl','br'].forEach(pos=>{const h=document.createElement('span');h.className='resize-handle '+pos;h.dataset.handle=pos;cell.appendChild(h);});
-  applyFreeGeometry(cell,i);addGradientOverlay(cell,p,i);addWhiteMaskOverlay(cell,p);bindFreeTile(cell,i);grid.appendChild(cell);
+  applyFreeGeometry(cell,i);addGradientOverlay(cell,p,i);addWhiteMaskOverlay(cell,p);bindPinchZoom(cell,p,i);bindFreeTile(cell,i);grid.appendChild(cell);
  });
 }
 function renderGrid(){
@@ -325,7 +334,7 @@ function renderGrid(){
    cell.addEventListener('pointercancel',()=>{dragStart=null;dragMoved=false;panGesture=false;cell.classList.remove('is-dragging','is-panning');});
    const img=document.createElement('img');img.src=p.url;img.alt='Foto kegiatan '+(i+1);img.style.objectFit=fitMode;img.style.objectPosition=`${50+(p.panX||0)*50}% ${50+(p.panY||0)*50}%`;img.style.transform=`scale(${p.zoom||1})`;img.style.transformOrigin='center center';
    if(fitMode==='contain')cell.style.background='#102d50';
-   cell.appendChild(img);addGradientOverlay(cell,p);addWhiteMaskOverlay(cell,p);
+   cell.appendChild(img);addGradientOverlay(cell,p);addWhiteMaskOverlay(cell,p);bindPinchZoom(cell,p,i);
    const grip=document.createElement('span');grip.className='photo-resize-grip';grip.title='Tarik untuk mengubah ukuran foto';grip.setAttribute('aria-label','Ubah ukuran foto');
    let resizeStart=null;
    grip.addEventListener('pointerdown',e=>{
