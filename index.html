@@ -325,7 +325,7 @@ function renderGrid(){
    cell.addEventListener('pointercancel',()=>{dragStart=null;dragMoved=false;panGesture=false;cell.classList.remove('is-dragging','is-panning');});
    const img=document.createElement('img');img.src=p.url;img.alt='Foto kegiatan '+(i+1);img.style.objectFit=fitMode;img.style.objectPosition=`${50+(p.panX||0)*50}% ${50+(p.panY||0)*50}%`;img.style.transform=`scale(${p.zoom||1})`;img.style.transformOrigin='center center';
    if(fitMode==='contain')cell.style.background='#102d50';
-   cell.appendChild(img);addGradientOverlay(cell,p);
+   cell.appendChild(img);addGradientOverlay(cell,p);addWhiteMaskOverlay(cell,p);
    const grip=document.createElement('span');grip.className='photo-resize-grip';grip.title='Tarik untuk mengubah ukuran foto';grip.setAttribute('aria-label','Ubah ukuran foto');
    let resizeStart=null;
    grip.addEventListener('pointerdown',e=>{
