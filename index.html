@@ -62,7 +62,7 @@ button.primary,button.secondary{border:0;border-radius:10px;padding:12px 15px;fo
 @media(max-width:800px){main{grid-template-columns:1fr;margin:14px auto;gap:14px}.stage{min-height:auto;padding:12px}#canvas{width:min(100%,340px)}header{padding:16px 18px}.tag{display:none}}
 @media(max-width:800px){
 main{padding:0 12px}.photo-item{align-items:flex-start;padding:10px;gap:10px}.photo-item img{width:58px;height:58px;flex:0 0 58px}.photo-item .pname{min-width:0}.photo-item button{min-width:42px;min-height:42px;font-size:18px}.photo-item input[type=range]{height:34px;touch-action:pan-y}.photo-item select{min-height:40px;font-size:13px!important}.gradient-toggle{font-size:12px;min-height:36px}.gradient-toggle input{width:20px;height:20px}.photo-white-mask,.photo-gradient{touch-action:none}.gradient-drag-handle{width:30px;height:30px;border-width:3px}.photo-resize-grip{width:34px;height:34px;right:4px;bottom:4px}.photo-resize-grip:before{font-size:22px;line-height:31px}.photo-cell.free-tile .resize-handle{width:28px;height:28px}#freeZoomControls{position:sticky;top:8px;z-index:40;box-shadow:0 4px 14px #102d5020}#freeZoomControls button{min-height:44px;font-size:14px}#photoZoom{height:34px;touch-action:pan-x}.stage{padding:8px}}
-@media(max-width:420px){.panel{padding:13px}.layout-grid{grid-template-columns:repeat(3,1fr)}#canvas{width:min(100%,340px)}.photo-item{padding:8px}.photo-item .pname{font-size:12px}}
+.history-toolbar button{min-width:88px}.history-toolbar button:disabled{opacity:.4;cursor:not-allowed}@media(max-width:420px){.history-toolbar{justify-content:stretch}.history-toolbar button{flex:1;min-height:42px}}@media(max-width:420px){.panel{padding:13px}.layout-grid{grid-template-columns:repeat(3,1fr)}#canvas{width:min(100%,340px)}.photo-item{padding:8px}.photo-item .pname{font-size:12px}}
 
 /* Mobile photo editor: focused, touch-first workspace */
 #mobilePhotoEditor{display:none}
@@ -179,6 +179,7 @@ main{padding:0 12px}.photo-item{align-items:flex-start;padding:10px;gap:10px}.ph
 </section>
 <section class="panel">
   <div class="preview-head"><h2>Pratinjau Instagram Story</h2><span>Story 9:16 • 1080 × 1920</span></div>
+      <div class="actions history-toolbar" style="margin:-4px 0 12px;justify-content:flex-end"><button type="button" class="secondary" id="undoBtn" disabled title="Undo (Ctrl+Z)">↶ Undo</button><button type="button" class="secondary" id="redoBtn" disabled title="Redo (Ctrl+Y)">↷ Redo</button><span id="historyStatus" style="align-self:center;font-size:11px;color:#718096">Belum ada perubahan</span></div>
       <div id="freeZoomControls" class="field" style="display:none;margin:0 0 12px;padding:10px;border:1px solid #dbe6ef;border-radius:10px;background:#f7fbff">
       <label>Zoom foto terpilih: <strong id="zoomValue">100%</strong></label>
       <div class="actions" style="margin:8px 0">
@@ -227,7 +228,7 @@ const dateInput=$('date'); dateInput.value=new Date().toISOString().slice(0,10);
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function addFiles(files){const valid=[...files].filter(f=>f.type.startsWith('image/'));const room=10-photos.length;if(room<=0){alert('Maksimal 10 foto. Hapus foto terlebih dahulu untuk menambahkan foto lain.');return;}valid.slice(0,room).forEach(file=>{const url=URL.createObjectURL(file);photos.push({file,url,name:file.name,zoom:1});if(selectedFreeTile<0)selectedFreeTile=0;});render();}
 $('files').addEventListener('change',e=>{addFiles(e.target.files);e.target.value='';});
-function removePhoto(i){URL.revokeObjectURL(photos[i].url);photos.splice(i,1);render();}
+function removePhoto(i){photos.splice(i,1);render();}
 function renderList(){$('photoList').innerHTML=photos.map((p,i)=>{p.gradient=p.gradient||{enabled:false,size:35,opacity:85};return `<div class="photo-item" draggable="true" data-i="${i}"><img src="${p.url}"><div class="pname">${i+1}. ${esc(p.name)}<select class="photo-size" data-size="${i}" aria-label="Ukuran foto ${i+1}" style="display:block;width:100%;margin-top:5px;padding:5px;font-size:11px"><option value="normal" ${(!p.size||p.size==='normal')?'selected':''}>Normal</option><option value="wide" ${p.size==='wide'?'selected':''}>Lebar (2 kolom)</option><option value="full" ${p.size==='full'?'selected':''}>Lebar penuh (3 kolom)</option><option value="tall" ${p.size==='tall'?'selected':''}>Tinggi (2 baris)</option><option value="large" ${p.size==='large'?'selected':''}>Besar (2 × 2)</option></select><label class="gradient-toggle"><input type="checkbox" data-gradient-enable="${i}" ${p.gradient.enabled?'checked':''}> Gradasi putih</label><div class="gradient-settings" style="${p.gradient.enabled?'':'display:none'}"><small>Ukuran gradasi: <b data-gradient-size-value="${i}">${p.gradient.size}%</b></small><input type="range" min="5" max="100" value="${p.gradient.size}" data-gradient-size="${i}" style="width:100%"><small>Transparansi: <b data-gradient-opacity-value="${i}">${p.gradient.opacity}%</b></small><input type="range" min="5" max="100" value="${p.gradient.opacity}" data-gradient-opacity="${i}" style="width:100%"><small>Posisi: geser titik pada foto</small></div><label class="gradient-toggle"><input type="checkbox" data-mask-enable="${i}" ${p.mask?.enabled?'checked':''}> Masker putih pekat</label><div class="gradient-settings" style="${p.mask?.enabled?'':'display:none'}"><small>Ukuran masker: <b data-mask-size-value="${i}">${p.mask?.size??12}%</b></small><input type="range" min="2" max="35" value="${p.mask?.size??12}" data-mask-size="${i}" style="width:100%"><small>Kelembutan tepi: <b data-mask-soft-value="${i}">${p.mask?.softness??18}%</b></small><input type="range" min="1" max="50" value="${p.mask?.softness??18}" data-mask-soft="${i}" style="width:100%"><small>Posisi: geser titik putih pada foto</small></div></div><button type="button" aria-label="Hapus foto" data-remove="${i}">✕</button></div>`;}).join('');$('photoList').querySelectorAll('[data-size]').forEach(sel=>sel.addEventListener('change',()=>{photos[+sel.dataset.size].size=sel.value;renderGrid();}));$('photoList').querySelectorAll('[data-gradient-enable]').forEach(el=>el.addEventListener('change',()=>{const p=photos[+el.dataset.gradientEnable];p.gradient=p.gradient||{size:35,opacity:85};p.gradient.enabled=el.checked;renderList();renderGrid();}));$('photoList').querySelectorAll('[data-gradient-size]').forEach(el=>el.addEventListener('input',()=>{const i=+el.dataset.gradientSize;photos[i].gradient.size=+el.value;$('[data-gradient-size-value="'+i+'"]').textContent=el.value+'%';renderGrid();}));$('photoList').querySelectorAll('[data-gradient-opacity]').forEach(el=>el.addEventListener('input',()=>{const i=+el.dataset.gradientOpacity;photos[i].gradient.opacity=+el.value;$('[data-gradient-opacity-value="'+i+'"]').textContent=el.value+'%';renderGrid();}));$('photoList').querySelectorAll('[data-mask-enable]').forEach(el=>el.addEventListener('change',()=>{const p=photos[+el.dataset.maskEnable];p.mask=p.mask||{size:12,softness:18,x:50,y:72};p.mask.enabled=el.checked;renderList();renderGrid();}));$('photoList').querySelectorAll('[data-mask-size]').forEach(el=>el.addEventListener('input',()=>{const i=+el.dataset.maskSize;photos[i].mask=photos[i].mask||{size:35,softness:18,x:50,y:72};photos[i].mask.size=+el.value;$('[data-mask-size-value="'+i+'"]').textContent=el.value+'%';renderGrid();}));$('photoList').querySelectorAll('[data-mask-soft]').forEach(el=>el.addEventListener('input',()=>{const i=+el.dataset.maskSoft;photos[i].mask=photos[i].mask||{size:35,softness:18,x:50,y:72};photos[i].mask.softness=+el.value;$('[data-mask-soft-value="'+i+'"]').textContent=el.value+'%';renderGrid();}));$('photoList').querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>removePhoto(+b.dataset.remove));$('photoList').querySelectorAll('.photo-item').forEach(el=>{el.addEventListener('dragstart',()=>dragIndex=+el.dataset.i);el.addEventListener('dragover',e=>e.preventDefault());el.addEventListener('drop',e=>{e.preventDefault();const to=+el.dataset.i;if(dragIndex===null||dragIndex===to)return;const item=photos.splice(dragIndex,1)[0];photos.splice(to,0,item);dragIndex=null;render();});});}
 function getManualPlacements(cols){
  const occupied=[],placements=[];
@@ -329,7 +330,7 @@ function closeMobileEditor(){$('mobilePhotoEditor').hidden=true;document.body.cl
 function syncMobileEditor(){const p=photos[mobileEditorIndex];if(!p)return;p.zoom=p.zoom||1;p.panX=p.panX||0;p.panY=p.panY||0;p.mask=p.mask||{enabled:false,size:12,softness:18,x:50,y:72};$('mobileEditorImage').src=p.url;$('mobileEditorImage').style.transform='translate('+(-p.panX*35)+'%,'+(-p.panY*35)+'%) scale('+p.zoom+')';$('mobileZoomRange').value=Math.round(p.zoom*100);$('mobileZoomValue').textContent=Math.round(p.zoom*100)+'%';$('mobileMaskEnabled').checked=!!p.mask.enabled;$('mobileMaskSize').value=p.mask.size??12;$('mobileMaskSoft').value=p.mask.softness??18;$('mobileMaskSizeValue').textContent=(p.mask.size??12)+'%';$('mobileMaskSoftValue').textContent=(p.mask.softness??18)+'%';const m=p.mask,layer=$('mobileEditorMask'),handle=$('mobileEditorMaskHandle'),r=m.size??12,s=m.softness??18;layer.style.display=m.enabled?'block':'none';layer.style.background=m.enabled?'radial-gradient(ellipse '+r+'% '+r+'% at '+(m.x??50)+'% '+(m.y??72)+'%, #fff 0%, #fff '+Math.max(0,100-s/r*100)+'%, transparent 100%)':'none';handle.style.display=m.enabled?'block':'none';handle.style.left=(m.x??50)+'%';handle.style.top=(m.y??72)+'%';}
 function setMobileTab(tab){document.querySelectorAll('[data-mobile-tab]').forEach(b=>b.classList.toggle('active',b.dataset.mobileTab===tab));document.querySelectorAll('[data-mobile-pane]').forEach(b=>b.classList.toggle('active',b.dataset.mobilePane===tab));$('mobileEditorTip').textContent=tab==='masker'?'Seret titik biru untuk memindahkan masker putih':'Geser satu jari untuk mengatur posisi foto • Cubit dua jari untuk zoom';}
 document.querySelectorAll('[data-mobile-tab]').forEach(b=>b.addEventListener('click',()=>setMobileTab(b.dataset.mobileTab)));
-$('mobileEditorDone').addEventListener('click',closeMobileEditor);
+$('mobileEditorDone').addEventListener('click',()=>{closeMobileEditor();pushHistory();});
 $('mobileZoomRange').addEventListener('input',e=>{const p=photos[mobileEditorIndex];if(!p)return;p.zoom=Number(e.target.value)/100;syncMobileEditor();});
 $('mobileZoomMinus').addEventListener('click',()=>{const p=photos[mobileEditorIndex];if(p){p.zoom=Math.max(1,(p.zoom||1)-.1);syncMobileEditor();}});
 $('mobileZoomPlus').addEventListener('click',()=>{const p=photos[mobileEditorIndex];if(p){p.zoom=Math.min(4,(p.zoom||1)+.1);syncMobileEditor();}});
@@ -509,6 +510,49 @@ function updateTitleCount(){
   counter.parentElement.classList.toggle('at-limit',count>=200);
 }
 function render(){renderList();renderGrid();updateText();updateTitleCount();}
+
+let historyStack=[],historyIndex=-1,historyRestoring=false,historyTimer=null;
+const historyFields=['title','date','location','desc','showLogo','titleSize','metaSize','descSize','labelSize','orientation','fitMode','gridColumns','gridGap'];
+function historySnapshot(){
+ const photoState=photos.map(p=>({url:p.url,name:p.name,zoom:p.zoom||1,panX:p.panX||0,panY:p.panY||0,size:p.size||'normal',mask:p.mask?{...p.mask}:null,gradient:p.gradient?{...p.gradient}:null,free:p.free?{...p.free}:null}));
+ const fields={};historyFields.forEach(id=>{const el=$(id);if(el)fields[id]=el.type==='checkbox'?el.checked:el.value;});
+ return {photos:photoState,fields,layout,compositionMode,govLogoDataUrl};
+}
+function historyKey(state){return JSON.stringify(state);}
+function updateHistoryButtons(){
+ $('undoBtn').disabled=historyIndex<=0;$('redoBtn').disabled=historyIndex<0||historyIndex>=historyStack.length-1;
+ $('historyStatus').textContent=historyIndex<0?'Belum ada perubahan':(historyIndex+1)+' / '+historyStack.length;
+}
+function pushHistory(){
+ if(historyRestoring)return;
+ const snap=historySnapshot(),key=historyKey(snap);
+ if(historyIndex>=0&&historyStack[historyIndex].key===key)return;
+ historyStack=historyStack.slice(0,historyIndex+1);historyStack.push({snap,key});
+ if(historyStack.length>60)historyStack.shift();
+ historyIndex=historyStack.length-1;updateHistoryButtons();
+}
+function scheduleHistory(){if(historyRestoring)return;clearTimeout(historyTimer);historyTimer=setTimeout(pushHistory,250);}
+function restoreHistory(index){
+ if(index<0||index>=historyStack.length)return;
+ historyRestoring=true;historyIndex=index;
+ const snap=historyStack[index].snap;
+ photos=snap.photos.map(p=>({...p,mask:p.mask?{...p.mask}:undefined,gradient:p.gradient?{...p.gradient}:undefined,free:p.free?{...p.free}:undefined}));
+ Object.entries(snap.fields).forEach(([id,value])=>{const el=$(id);if(el){if(el.type==='checkbox')el.checked=!!value;else el.value=value;}});
+ layout=snap.layout;compositionMode=snap.compositionMode;govLogoDataUrl=snap.govLogoDataUrl;
+ document.querySelectorAll('.layout-choice').forEach(b=>b.classList.toggle('active',b.dataset.layout===layout));
+ document.querySelectorAll('.composition-mode').forEach(b=>b.classList.toggle('active',b.dataset.mode===compositionMode));
+ selectedFreeTile=photos.length?Math.min(selectedFreeTile,photos.length-1):-1;
+ renderList();renderGrid();updateText();updateTitleCount();
+ $('gridGapValue').textContent=$('gridGap').value;
+ historyRestoring=false;updateHistoryButtons();
+}
+function undoHistory(){clearTimeout(historyTimer);if(historyIndex>0)restoreHistory(historyIndex-1);}
+function redoHistory(){clearTimeout(historyTimer);if(historyIndex<historyStack.length-1)restoreHistory(historyIndex+1);}
+$('undoBtn').addEventListener('click',undoHistory);$('redoBtn').addEventListener('click',redoHistory);
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&e.key.toLowerCase()==='z'){e.preventDefault();undoHistory();}else if((e.ctrlKey||e.metaKey)&&(e.key.toLowerCase()==='y'||(e.shiftKey&&e.key.toLowerCase()==='z'))){e.preventDefault();redoHistory();}});
+historyFields.forEach(id=>{const el=$(id);if(el){el.addEventListener('input',scheduleHistory);el.addEventListener('change',scheduleHistory);}});
+
+
 $('title').addEventListener('input',updateTitleCount);
 
 document.querySelectorAll('.composition-mode').forEach(btn=>btn.addEventListener('click',()=>{
@@ -713,5 +757,7 @@ $('share').onclick=async()=>{
     }
   }catch(e){alert('Belum dapat membagikan gambar. Coba kembali.');console.error(e);}
 };
+// Simpan kondisi awal agar Undo dapat kembali ke keadaan sebelum perubahan pertama.
+pushHistory();
 </script>
 </body></html>
