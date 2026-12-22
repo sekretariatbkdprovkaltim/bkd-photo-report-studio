@@ -339,9 +339,63 @@ $('mobileMaskEnabled').addEventListener('change',e=>{const p=photos[mobileEditor
 $('mobileMaskSize').addEventListener('input',e=>{const p=photos[mobileEditorIndex];if(p){p.mask.size=Number(e.target.value);syncMobileEditor();}});
 $('mobileMaskSoft').addEventListener('input',e=>{const p=photos[mobileEditorIndex];if(p){p.mask.softness=Number(e.target.value);syncMobileEditor();}});
 $('mobileMaskReset').addEventListener('click',()=>{const p=photos[mobileEditorIndex];if(p){p.mask.x=50;p.mask.y=72;syncMobileEditor();}});
-$('mobileEditorSurface').addEventListener('pointerdown',e=>{if(mobileEditorIndex<0)return;const p=photos[mobileEditorIndex];if(document.querySelector('[data-mobile-pane="masker"]').classList.contains('active')&&p.mask.enabled){maskDragging=true;const r=$('mobileEditorSurface').getBoundingClientRect();p.mask.x=Math.max(0,Math.min(100,(e.clientX-r.left)/r.width*100));p.mask.y=Math.max(0,Math.min(100,(e.clientY-r.top)/r.height*100));syncMobileEditor();e.preventDefault();return;}mobilePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(mobilePointers.size===1)mobileGesture={x:e.clientX,y:e.clientY,panX:p.panX||0,panY:p.panY||0};if(mobilePointers.size===2){const a=[...mobilePointers.values()];mobilePinchStart=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);mobilePinchZoom=p.zoom||1;}try{$('mobileEditorSurface').setPointerCapture(e.pointerId);}catch(_){}e.preventDefault();});
-$('mobileEditorSurface').addEventListener('pointermove',e=>{if(mobileEditorIndex<0)return;const p=photos[mobileEditorIndex];if(maskDragging&&p.mask.enabled){const r=$('mobileEditorSurface').getBoundingClientRect();p.mask.x=Math.max(0,Math.min(100,(e.clientX-r.left)/r.width*100));p.mask.y=Math.max(0,Math.min(100,(e.clientY-r.top)/r.height*100));syncMobileEditor();return;}if(!mobilePointers.has(e.pointerId))return;mobilePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(mobilePointers.size>=2&&mobilePinchStart){const a=[...mobilePointers.values()];p.zoom=Math.max(1,Math.min(3,mobilePinchZoom*Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)/mobilePinchStart));}else if(mobileGesture){const dx=e.clientX-mobileGesture.x,dy=e.clientY-mobileGesture.y;p.panX=Math.max(-1,Math.min(1,mobileGesture.panX-dx/Math.max(1,$('mobileEditorSurface').clientWidth)*1.5));p.panY=Math.max(-1,Math.min(1,mobileGesture.panY-dy/Math.max(1,$('mobileEditorSurface').clientHeight)*1.5));}syncMobileEditor();e.preventDefault();});
-const endMobileGesture=e=>{mobilePointers.delete(e.pointerId);if(mobilePointers.size<2)mobilePinchStart=0;if(mobilePointers.size===0)mobileGesture=null;maskDragging=false;};$('mobileEditorSurface').addEventListener('pointerup',endMobileGesture);$('mobileEditorSurface').addEventListener('pointercancel',endMobileGesture);
+const mobileSurface=$('mobileEditorSurface');
+mobileSurface.style.touchAction='none';
+const mobilePointMid=pts=>({x:(pts[0].x+pts[1].x)/2,y:(pts[0].y+pts[1].y)/2});
+const mobilePointDistance=pts=>Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);
+let mobilePinchMid={x:0,y:0},mobilePinchPan={x:0,y:0};
+mobileSurface.addEventListener('pointerdown',e=>{
+ if(mobileEditorIndex<0)return;
+ const p=photos[mobileEditorIndex];
+ if(document.querySelector('[data-mobile-pane="masker"]').classList.contains('active')&&p.mask.enabled){
+  maskDragging=true;const r=mobileSurface.getBoundingClientRect();
+  p.mask.x=Math.max(0,Math.min(100,(e.clientX-r.left)/r.width*100));
+  p.mask.y=Math.max(0,Math.min(100,(e.clientY-r.top)/r.height*100));syncMobileEditor();
+  try{mobileSurface.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault();return;
+ }
+ mobilePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(mobilePointers.size===1)mobileGesture={x:e.clientX,y:e.clientY,panX:p.panX||0,panY:p.panY||0};
+ if(mobilePointers.size===2){
+  const pts=[...mobilePointers.values()];mobilePinchStart=mobilePointDistance(pts)||1;
+  mobilePinchZoom=p.zoom||1;mobilePinchMid=mobilePointMid(pts);
+  mobilePinchPan={x:p.panX||0,y:p.panY||0};mobileGesture=null;
+ }
+ try{mobileSurface.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault();
+});
+mobileSurface.addEventListener('pointermove',e=>{
+ if(mobileEditorIndex<0)return;
+ const p=photos[mobileEditorIndex];
+ if(maskDragging&&p.mask.enabled){
+  const r=mobileSurface.getBoundingClientRect();
+  p.mask.x=Math.max(0,Math.min(100,(e.clientX-r.left)/r.width*100));
+  p.mask.y=Math.max(0,Math.min(100,(e.clientY-r.top)/r.height*100));syncMobileEditor();e.preventDefault();return;
+ }
+ if(!mobilePointers.has(e.pointerId))return;
+ mobilePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(mobilePointers.size>=2&&mobilePinchStart){
+  const pts=[...mobilePointers.values()],mid=mobilePointMid(pts),rect=mobileSurface.getBoundingClientRect();
+  const ratio=mobilePointDistance(pts)/mobilePinchStart;
+  p.zoom=Math.max(1,Math.min(4,mobilePinchZoom*ratio));
+  p.panX=Math.max(-1,Math.min(1,mobilePinchPan.x-(mid.x-mobilePinchMid.x)/Math.max(1,rect.width)*1.8));
+  p.panY=Math.max(-1,Math.min(1,mobilePinchPan.y-(mid.y-mobilePinchMid.y)/Math.max(1,rect.height)*1.8));
+ }else if(mobileGesture){
+  const dx=e.clientX-mobileGesture.x,dy=e.clientY-mobileGesture.y;
+  p.panX=Math.max(-1,Math.min(1,mobileGesture.panX-dx/Math.max(1,mobileSurface.clientWidth)*1.5));
+  p.panY=Math.max(-1,Math.min(1,mobileGesture.panY-dy/Math.max(1,mobileSurface.clientHeight)*1.5));
+ }
+ syncMobileEditor();e.preventDefault();
+});
+const endMobileGesture=e=>{
+ mobilePointers.delete(e.pointerId);maskDragging=false;
+ if(mobilePointers.size===0){mobilePinchStart=0;mobileGesture=null;return;}
+ if(mobilePointers.size===1){
+  mobilePinchStart=0;const remaining=[...mobilePointers.values()][0],p=photos[mobileEditorIndex];
+  mobileGesture={x:remaining.x,y:remaining.y,panX:p?.panX||0,panY:p?.panY||0};
+ }
+};
+mobileSurface.addEventListener('pointerup',endMobileGesture);
+mobileSurface.addEventListener('pointercancel',endMobileGesture);
+mobileSurface.addEventListener('lostpointercapture',endMobileGesture);
 function renderGrid(){
  const grid=$('photoGrid'),n=photos.length;
  if(compositionMode==='free'){renderFreeGrid(grid);$('manualGridControls').style.display='none';return;}
