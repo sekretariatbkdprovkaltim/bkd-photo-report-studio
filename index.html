@@ -63,6 +63,30 @@ button.primary,button.secondary{border:0;border-radius:10px;padding:12px 15px;fo
 @media(max-width:800px){
 main{padding:0 12px}.photo-item{align-items:flex-start;padding:10px;gap:10px}.photo-item img{width:58px;height:58px;flex:0 0 58px}.photo-item .pname{min-width:0}.photo-item button{min-width:42px;min-height:42px;font-size:18px}.photo-item input[type=range]{height:34px;touch-action:pan-y}.photo-item select{min-height:40px;font-size:13px!important}.gradient-toggle{font-size:12px;min-height:36px}.gradient-toggle input{width:20px;height:20px}.photo-white-mask,.photo-gradient{touch-action:none}.gradient-drag-handle{width:30px;height:30px;border-width:3px}.photo-resize-grip{width:34px;height:34px;right:4px;bottom:4px}.photo-resize-grip:before{font-size:22px;line-height:31px}.photo-cell.free-tile .resize-handle{width:28px;height:28px}#freeZoomControls{position:sticky;top:8px;z-index:40;box-shadow:0 4px 14px #102d5020}#freeZoomControls button{min-height:44px;font-size:14px}#photoZoom{height:34px;touch-action:pan-x}.stage{padding:8px}}
 @media(max-width:420px){.panel{padding:13px}.layout-grid{grid-template-columns:repeat(3,1fr)}#canvas{width:min(100%,340px)}.photo-item{padding:8px}.photo-item .pname{font-size:12px}}
+
+/* Mobile photo editor: focused, touch-first workspace */
+#mobilePhotoEditor{display:none}
+@media(max-width:800px){
+ body.editor-open{overflow:hidden}
+ #mobilePhotoEditor{position:fixed;inset:0;z-index:9999;background:#0b1d31;color:#fff;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+ #mobilePhotoEditor[hidden]{display:none}
+ .mobile-editor-head{display:flex;align-items:center;justify-content:space-between;padding:13px 16px;background:#102d50}
+ .mobile-editor-head strong{font-size:15px}.mobile-editor-head button{border:0;border-radius:9px;padding:10px 14px;background:#fff;color:#102d50;font-weight:800}
+ .mobile-editor-stage{position:relative;flex:1;min-height:0;display:grid;place-items:center;padding:12px;overflow:hidden;touch-action:none}
+ .mobile-editor-photo-wrap{position:relative;width:100%;height:100%;max-height:70vh;display:grid;place-items:center;overflow:hidden;background:#172d43;border:1px solid #49617b;border-radius:12px;touch-action:none}
+ #mobileEditorImage{max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain;transform-origin:center;pointer-events:none;user-select:none}
+ #mobileEditorMask{position:absolute;inset:0;pointer-events:none;display:none}
+ #mobileEditorMaskHandle{position:absolute;width:34px;height:34px;border:3px solid #fff;border-radius:50%;background:#1769aa;box-shadow:0 2px 8px #0009;transform:translate(-50%,-50%);display:none}
+ .mobile-editor-tip{font-size:11px;color:#c5d5e5;text-align:center;padding:0 16px 8px}
+ .mobile-editor-controls{background:#fff;color:#172638;border-radius:18px 18px 0 0;padding:12px 16px calc(14px + env(safe-area-inset-bottom));}
+ .mobile-editor-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+ .mobile-editor-tabs button{border:1px solid #dce5ee;border-radius:10px;background:#f3f6fa;padding:12px 6px;font-weight:700;color:#526579}
+ .mobile-editor-tabs button.active{background:#102d50;color:#fff;border-color:#102d50}
+ .mobile-editor-pane{display:none;min-height:112px}.mobile-editor-pane.active{display:block}
+ .mobile-editor-pane label{font-size:12px;margin:4px 0 8px}.mobile-editor-pane input[type=range]{width:100%;height:34px;touch-action:pan-x}
+ .mobile-editor-actions{display:flex;gap:8px;margin-top:8px}.mobile-editor-actions button{flex:1;border:0;border-radius:9px;padding:11px;background:#eaf2f9;color:#102d50;font-weight:700}
+ .mobile-editor-pane .checkrow{margin:0 0 8px;color:#26384b}
+}
 </style>
 </head>
 <body>
@@ -175,7 +199,19 @@ main{padding:0 12px}.photo-item{align-items:flex-start;padding:10px;gap:10px}.ph
   <p class="hint">Pratinjau diperbarui otomatis saat foto atau informasi kegiatan diubah. Untuk hasil terbaik, gunakan foto dengan orientasi dan pencahayaan yang beragam.</p>
 </section>
 </main>
-<script>
+
+<div id="mobilePhotoEditor" hidden aria-modal="true" role="dialog" aria-label="Editor foto untuk ponsel">
+ <div class="mobile-editor-head"><strong id="mobileEditorTitle">Edit foto</strong><button type="button" id="mobileEditorDone">Selesai ✓</button></div>
+ <div class="mobile-editor-stage"><div class="mobile-editor-photo-wrap" id="mobileEditorSurface"><img id="mobileEditorImage" alt="Foto terpilih"><div id="mobileEditorMask"></div><span id="mobileEditorMaskHandle"></span></div></div>
+ <div class="mobile-editor-tip" id="mobileEditorTip">Geser satu jari untuk mengatur posisi foto • Cubit dua jari untuk zoom</div>
+ <div class="mobile-editor-controls">
+  <div class="mobile-editor-tabs"><button type="button" class="active" data-mobile-tab="foto">Foto</button><button type="button" data-mobile-tab="zoom">Zoom</button><button type="button" data-mobile-tab="masker">Masker</button></div>
+  <div class="mobile-editor-pane active" data-mobile-pane="foto"><label>Geser foto untuk mengatur komposisi. Gunakan tab Zoom untuk memperbesar.</label><div class="mobile-editor-actions"><button type="button" id="mobilePhotoReset">Reset posisi</button></div></div>
+  <div class="mobile-editor-pane" data-mobile-pane="zoom"><label>Zoom foto: <strong id="mobileZoomValue">100%</strong></label><input id="mobileZoomRange" type="range" min="100" max="300" step="5" value="100"><div class="mobile-editor-actions"><button type="button" id="mobileZoomMinus">−</button><button type="button" id="mobileZoomPlus">+</button><button type="button" id="mobileZoomReset">Reset</button></div></div>
+  <div class="mobile-editor-pane" data-mobile-pane="masker"><label class="checkrow"><input type="checkbox" id="mobileMaskEnabled"> Aktifkan masker putih</label><label>Ukuran masker: <strong id="mobileMaskSizeValue">12%</strong></label><input id="mobileMaskSize" type="range" min="2" max="35" value="12"><label>Kelembutan tepi: <strong id="mobileMaskSoftValue">18%</strong></label><input id="mobileMaskSoft" type="range" min="1" max="50" value="18"><div class="mobile-editor-actions"><button type="button" id="mobileMaskReset">Reset posisi masker</button></div></div>
+ </div>
+</div>
+\n<script>
 const $=id=>document.getElementById(id);
 let photos=[],layout='auto',dragIndex=null,fitMode='cover',orientation='mixed';
 let compositionMode='grid',selectedFreeTile=-1;
@@ -284,7 +320,28 @@ function renderFreeGrid(grid){
   applyFreeGeometry(cell,i);addGradientOverlay(cell,p,i);addWhiteMaskOverlay(cell,p);bindPinchZoom(cell,p,i);bindFreeTile(cell,i);grid.appendChild(cell);
  });
 }
-function renderGrid(){
+
+let mobileEditorIndex=-1,mobileGesture=null,mobilePointers=new Map(),mobilePinchStart=0,mobilePinchZoom=1,maskDragging=false;
+const isMobileEditor=()=>window.matchMedia('(max-width: 800px)').matches;
+function openMobileEditor(i){if(!isMobileEditor()||!photos[i])return;mobileEditorIndex=i;selectedFreeTile=i;const p=photos[i];p.mask=p.mask||{enabled:false,size:12,softness:18,x:50,y:72};$('mobileEditorTitle').textContent='Edit foto '+(i+1)+' dari '+photos.length;$('mobilePhotoEditor').hidden=false;document.body.classList.add('editor-open');document.querySelectorAll('[data-mobile-tab]').forEach(b=>b.classList.toggle('active',b.dataset.mobileTab==='foto'));document.querySelectorAll('[data-mobile-pane]').forEach(b=>b.classList.toggle('active',b.dataset.mobilePane==='foto'));syncMobileEditor();}
+function closeMobileEditor(){$('mobilePhotoEditor').hidden=true;document.body.classList.remove('editor-open');mobileEditorIndex=-1;renderGrid();renderFreeSelection();}
+function syncMobileEditor(){const p=photos[mobileEditorIndex];if(!p)return;p.zoom=p.zoom||1;p.panX=p.panX||0;p.panY=p.panY||0;p.mask=p.mask||{enabled:false,size:12,softness:18,x:50,y:72};$('mobileEditorImage').src=p.url;$('mobileEditorImage').style.transform='translate('+(-p.panX*35)+'%,'+(-p.panY*35)+'%) scale('+p.zoom+')';$('mobileZoomRange').value=Math.round(p.zoom*100);$('mobileZoomValue').textContent=Math.round(p.zoom*100)+'%';$('mobileMaskEnabled').checked=!!p.mask.enabled;$('mobileMaskSize').value=p.mask.size??12;$('mobileMaskSoft').value=p.mask.softness??18;$('mobileMaskSizeValue').textContent=(p.mask.size??12)+'%';$('mobileMaskSoftValue').textContent=(p.mask.softness??18)+'%';const m=p.mask,layer=$('mobileEditorMask'),handle=$('mobileEditorMaskHandle'),r=m.size??12,s=m.softness??18;layer.style.display=m.enabled?'block':'none';layer.style.background=m.enabled?'radial-gradient(ellipse '+r+'% '+r+'% at '+(m.x??50)+'% '+(m.y??72)+'%, #fff 0%, #fff '+Math.max(0,100-s/r*100)+'%, transparent 100%)':'none';handle.style.display=m.enabled?'block':'none';handle.style.left=(m.x??50)+'%';handle.style.top=(m.y??72)+'%';}
+function setMobileTab(tab){document.querySelectorAll('[data-mobile-tab]').forEach(b=>b.classList.toggle('active',b.dataset.mobileTab===tab));document.querySelectorAll('[data-mobile-pane]').forEach(b=>b.classList.toggle('active',b.dataset.mobilePane===tab));$('mobileEditorTip').textContent=tab==='masker'?'Seret titik biru untuk memindahkan masker putih':'Geser satu jari untuk mengatur posisi foto • Cubit dua jari untuk zoom';}
+document.querySelectorAll('[data-mobile-tab]').forEach(b=>b.addEventListener('click',()=>setMobileTab(b.dataset.mobileTab)));
+$('mobileEditorDone').addEventListener('click',closeMobileEditor);
+$('mobileZoomRange').addEventListener('input',e=>{const p=photos[mobileEditorIndex];if(!p)return;p.zoom=Number(e.target.value)/100;syncMobileEditor();});
+$('mobileZoomMinus').addEventListener('click',()=>{const p=photos[mobileEditorIndex];if(p){p.zoom=Math.max(1,(p.zoom||1)-.1);syncMobileEditor();}});
+$('mobileZoomPlus').addEventListener('click',()=>{const p=photos[mobileEditorIndex];if(p){p.zoom=Math.min(3,(p.zoom||1)+.1);syncMobileEditor();}});
+$('mobileZoomReset').addEventListener('click',()=>{const p=photos[mobileEditorIndex];if(p){p.zoom=1;p.panX=0;p.panY=0;syncMobileEditor();}});
+$('mobilePhotoReset').addEventListener('click',()=>{const p=photos[mobileEditorIndex];if(p){p.panX=0;p.panY=0;syncMobileEditor();}});
+$('mobileMaskEnabled').addEventListener('change',e=>{const p=photos[mobileEditorIndex];if(p){p.mask.enabled=e.target.checked;syncMobileEditor();}});
+$('mobileMaskSize').addEventListener('input',e=>{const p=photos[mobileEditorIndex];if(p){p.mask.size=Number(e.target.value);syncMobileEditor();}});
+$('mobileMaskSoft').addEventListener('input',e=>{const p=photos[mobileEditorIndex];if(p){p.mask.softness=Number(e.target.value);syncMobileEditor();}});
+$('mobileMaskReset').addEventListener('click',()=>{const p=photos[mobileEditorIndex];if(p){p.mask.x=50;p.mask.y=72;syncMobileEditor();}});
+$('mobileEditorSurface').addEventListener('pointerdown',e=>{if(mobileEditorIndex<0)return;const p=photos[mobileEditorIndex];if(document.querySelector('[data-mobile-pane="masker"]').classList.contains('active')&&p.mask.enabled){maskDragging=true;const r=$('mobileEditorSurface').getBoundingClientRect();p.mask.x=Math.max(0,Math.min(100,(e.clientX-r.left)/r.width*100));p.mask.y=Math.max(0,Math.min(100,(e.clientY-r.top)/r.height*100));syncMobileEditor();e.preventDefault();return;}mobilePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(mobilePointers.size===1)mobileGesture={x:e.clientX,y:e.clientY,panX:p.panX||0,panY:p.panY||0};if(mobilePointers.size===2){const a=[...mobilePointers.values()];mobilePinchStart=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);mobilePinchZoom=p.zoom||1;}try{$('mobileEditorSurface').setPointerCapture(e.pointerId);}catch(_){}e.preventDefault();});
+$('mobileEditorSurface').addEventListener('pointermove',e=>{if(mobileEditorIndex<0)return;const p=photos[mobileEditorIndex];if(maskDragging&&p.mask.enabled){const r=$('mobileEditorSurface').getBoundingClientRect();p.mask.x=Math.max(0,Math.min(100,(e.clientX-r.left)/r.width*100));p.mask.y=Math.max(0,Math.min(100,(e.clientY-r.top)/r.height*100));syncMobileEditor();return;}if(!mobilePointers.has(e.pointerId))return;mobilePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(mobilePointers.size>=2&&mobilePinchStart){const a=[...mobilePointers.values()];p.zoom=Math.max(1,Math.min(3,mobilePinchZoom*Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)/mobilePinchStart));}else if(mobileGesture){const dx=e.clientX-mobileGesture.x,dy=e.clientY-mobileGesture.y;p.panX=Math.max(-1,Math.min(1,mobileGesture.panX-dx/Math.max(1,$('mobileEditorSurface').clientWidth)*1.5));p.panY=Math.max(-1,Math.min(1,mobileGesture.panY-dy/Math.max(1,$('mobileEditorSurface').clientHeight)*1.5));}syncMobileEditor();e.preventDefault();});
+const endMobileGesture=e=>{mobilePointers.delete(e.pointerId);if(mobilePointers.size<2)mobilePinchStart=0;if(mobilePointers.size===0)mobileGesture=null;maskDragging=false;};$('mobileEditorSurface').addEventListener('pointerup',endMobileGesture);$('mobileEditorSurface').addEventListener('pointercancel',endMobileGesture);
+\nfunction renderGrid(){
  const grid=$('photoGrid'),n=photos.length;
  if(compositionMode==='free'){renderFreeGrid(grid);$('manualGridControls').style.display='none';return;}
  grid.style.display='grid';grid.style.position='absolute';grid.innerHTML='';grid.style.gap='5px';grid.style.gridTemplateColumns='1fr';grid.style.gridTemplateRows='1fr';
@@ -299,7 +356,7 @@ function renderGrid(){
   photos.forEach((p,i)=>{
    const cell=document.createElement('div');cell.className='photo-cell'+(i===selectedFreeTile?' selected':'');
    cell.dataset.photoIndex=i;
-   cell.addEventListener('click',e=>{if(e.target.closest('.photo-resize-grip'))return;selectedFreeTile=i;renderFreeSelection();renderGrid();});
+   cell.addEventListener('click',e=>{if(e.target.closest('.photo-resize-grip'))return;if(isMobileEditor()){openMobileEditor(i);return;}selectedFreeTile=i;renderFreeSelection();renderGrid();});
    const place=result.placements[i];cell.style.gridColumn=`${place.col+1} / span ${place.colSpan}`;cell.style.gridRow=`${place.row+1} / span ${place.rowSpan}`;
    cell.dataset.photoIndex=i;
    cell.title='Tekan dan geser untuk menukar posisi foto';
