@@ -512,7 +512,7 @@ function updateTitleCount(){
 function render(){renderList();renderGrid();updateText();updateTitleCount();pushHistory();}
 
 let historyStack=[],historyIndex=-1,historyRestoring=false,historyTimer=null;
-const historyFields=['title','date','location','desc','showLogo','titleSize','metaSize','descSize','labelSize','orientation','fitMode','gridColumns','gridGap'];
+const historyFields=['title','date','location','desc','showLogo','titleSize','metaSize','descSize','labelSize','orientation','fitMode','gridColumns','gridGap','photoZoom'];
 function historySnapshot(){
  const photoState=photos.map(p=>({url:p.url,name:p.name,zoom:p.zoom||1,panX:p.panX||0,panY:p.panY||0,size:p.size||'normal',mask:p.mask?{...p.mask}:null,gradient:p.gradient?{...p.gradient}:null,free:p.free?{...p.free}:null}));
  const fields={};historyFields.forEach(id=>{const el=$(id);if(el)fields[id]=el.type==='checkbox'?el.checked:el.value;});
@@ -551,6 +551,9 @@ function redoHistory(){clearTimeout(historyTimer);if(historyIndex<historyStack.l
 $('undoBtn').addEventListener('click',undoHistory);$('redoBtn').addEventListener('click',redoHistory);
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&e.key.toLowerCase()==='z'){e.preventDefault();undoHistory();}else if((e.ctrlKey||e.metaKey)&&(e.key.toLowerCase()==='y'||(e.shiftKey&&e.key.toLowerCase()==='z'))){e.preventDefault();redoHistory();}});
 historyFields.forEach(id=>{const el=$(id);if(el){el.addEventListener('input',scheduleHistory);el.addEventListener('change',scheduleHistory);}});
+document.addEventListener('click',e=>{if(e.target.closest('.layout-choice,.composition-mode,#zoomIn,#zoomOut,#zoomReset,.photo-size'))scheduleHistory();});
+document.addEventListener('change',e=>{if(e.target.matches('.photo-size'))scheduleHistory();});
+
 
 
 $('title').addEventListener('input',updateTitleCount);
