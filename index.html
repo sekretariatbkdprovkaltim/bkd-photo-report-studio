@@ -254,6 +254,7 @@ function bindFreeTile(cell,index){
  cell.addEventListener('pointerdown',e=>{
   const handle=e.target.closest('.resize-handle');
   if(e.pointerType==='mouse'&&e.button!==0)return;
+  if(isMobileEditor()){openMobileEditor(index);return;}
   e.preventDefault();e.stopPropagation();
   selectedFreeTile=index;
   renderFreeSelection();
