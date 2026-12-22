@@ -509,7 +509,7 @@ function updateTitleCount(){
   counter.parentElement.classList.toggle('near-limit',count>=75 && count<90);
   counter.parentElement.classList.toggle('at-limit',count>=200);
 }
-function render(){renderList();renderGrid();updateText();updateTitleCount();}
+function render(){renderList();renderGrid();updateText();updateTitleCount();pushHistory();}
 
 let historyStack=[],historyIndex=-1,historyRestoring=false,historyTimer=null;
 const historyFields=['title','date','location','desc','showLogo','titleSize','metaSize','descSize','labelSize','orientation','fitMode','gridColumns','gridGap'];
