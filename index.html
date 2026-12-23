@@ -111,6 +111,19 @@ main{padding:0 12px}.photo-item{align-items:flex-start;padding:10px;gap:10px}.ph
   <div class="section">
     <h2>2. Informasi kegiatan</h2>
     <div class="field">
+      <label for="classification">Klasifikasi bidang</label>
+      <select id="classification">
+        <option value="Kaban">Kaban</option>
+        <option value="Sekretariat">Sekretariat</option>
+        <option value="Pembinaan">Pembinaan</option>
+        <option value="Mutasi">Mutasi</option>
+        <option value="Pengembangan">Pengembangan</option>
+        <option value="Korpri">Korpri</option>
+        <option value="UPT-PKP">UPT PKP</option>
+      </select>
+      <p class="hint">Klasifikasi ini akan menjadi awalan nama file hasil unduhan.</p>
+    </div>
+    <div class="field">
       <label for="title">Judul kegiatan</label>
       <input id="title" type="text" maxlength="200" value="Dokumentasi Kegiatan BKD Provinsi Kalimantan Timur" placeholder="Masukkan judul kegiatan...">
       <div class="char-counter" aria-live="polite"><span id="titleCount">0</span>/200 karakter</div>
@@ -574,7 +587,7 @@ function updateTitleCount(){
 function render(){renderList();renderGrid();updateText();updateTitleCount();pushHistory();}
 
 let historyStack=[],historyIndex=-1,historyRestoring=false,historyTimer=null;
-const historyFields=['title','date','location','desc','showLogo','titleSize','metaSize','descSize','labelSize','orientation','fitMode','gridColumns','gridGap','photoZoom'];
+const historyFields=['classification','title','date','location','desc','showLogo','titleSize','metaSize','descSize','labelSize','orientation','fitMode','gridColumns','gridGap','photoZoom'];
 function historySnapshot(){
  const photoState=photos.map(p=>({url:p.url,name:p.name,zoom:p.zoom||1,panX:p.panX||0,panY:p.panY||0,size:p.size||'normal',mask:p.mask?{...p.mask}:null,masks:Array.isArray(p.masks)?p.masks.map(m=>({...m})):null,gradient:p.gradient?{...p.gradient}:null,free:p.free?{...p.free}:null}));
  const fields={};historyFields.forEach(id=>{const el=$(id);if(el)fields[id]=el.type==='checkbox'?el.checked:el.value;});
@@ -795,6 +808,16 @@ function readFontSnapshot(){
     label: Number($('labelSize').value)
   };
 }
+function makeDownloadFilename(){
+ const classification=$('classification').value||'BKD';
+ const stop=new Set(['dan','di','ke','dari','pada','dalam','untuk','yang','dengan','sebagai','tentang','oleh','pada','atas','antara','serta','dalam','tahun','provinsi','kalimantan','timur','bkd']);
+ const words=String($('title').value||'Dokumentasi Kegiatan').toLowerCase().match(/[a-z0-9]+/g)||[];
+ const keywords=[];for(const word of words){if(!stop.has(word)&&!keywords.includes(word)){keywords.push(word);if(keywords.length===5)break;}}
+ const titlePart=(keywords.length?keywords:['dokumentasi','kegiatan']).join('_').toUpperCase();
+ const rawDate=dateInput.value||'';
+ const datePart=rawDate?rawDate.split('-').reverse().join('-'):'TANPA_TANGGAL';
+ return [classification.replace(/[^a-z0-9]+/gi,'-').toUpperCase(),titlePart,datePart].join('_')+'.png';
+}
 $('download').onclick=async()=>{
   try{
     updateText();
@@ -802,10 +825,7 @@ $('download').onclick=async()=>{
     const blob=await makePng(fontSnapshot);
     if(!blob)throw new Error('Gagal membuat gambar');
     const url=URL.createObjectURL(blob),a=document.createElement('a');
-    a.href=url;
-    a.download='BKD-Photo-Report-'+(dateInput.value||'kegiatan')+
-      '-judul'+fontSnapshot.title+'-meta'+fontSnapshot.meta+
-      '-ket'+fontSnapshot.desc+'.png';
+    a.href=url;a.download=makeDownloadFilename();
     document.body.appendChild(a);a.click();a.remove();
     setTimeout(()=>URL.revokeObjectURL(url),3000);
   }catch(e){alert('Belum dapat membuat gambar. Coba kembali.');console.error(e);}
@@ -815,12 +835,12 @@ $('share').onclick=async()=>{
     updateText();
     const fontSnapshot=readFontSnapshot();
     const blob=await makePng(fontSnapshot);
-    const file=new File([blob],'BKD-Photo-Report.png',{type:'image/png'});
+    const file=new File([blob],makeDownloadFilename(),{type:'image/png'});
     if(navigator.canShare&&navigator.canShare({files:[file]})){
       await navigator.share({files:[file],title:'Dokumentasi Kegiatan BKD'});
     }else{
       const url=URL.createObjectURL(blob),a=document.createElement('a');
-      a.href=url;a.download='BKD-Photo-Report.png';
+      a.href=url;a.download=makeDownloadFilename();
       document.body.appendChild(a);a.click();a.remove();
       setTimeout(()=>URL.revokeObjectURL(url),3000);
     }
