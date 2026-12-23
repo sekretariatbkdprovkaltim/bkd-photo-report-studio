@@ -716,11 +716,11 @@ function drawPreviewText(ctx,el,color){
   const fontStyle=style.fontStyle&&style.fontStyle!=='normal'?style.fontStyle+' ':'';
   const family=style.fontFamily||'Arial';
   ctx.save();ctx.fillStyle=color;
-  // Set Canvas font properties explicitly; CSS font shorthand may not parse reliably.
-  ctx.font=fontStyle+weight+' '+fontSize+'px '+family;
+  // Coordinates AND font metrics must scale from CSS preview pixels to 1080x1920 export pixels.
+  ctx.font=fontStyle+weight+' '+(fontSize*previewScaleY)+'px '+family;
   ctx.textBaseline='alphabetic';ctx.textAlign='left';
   const spacing=parseFloat(style.letterSpacing);
-  if('letterSpacing' in ctx)ctx.letterSpacing=Number.isFinite(spacing)?spacing+'px':'0px';
+  if('letterSpacing' in ctx)ctx.letterSpacing=Number.isFinite(spacing)?(spacing*previewScaleX)+'px':'0px';
   lines.forEach(line=>{
     if(!line.text)return;
     const lr=line.rect;
