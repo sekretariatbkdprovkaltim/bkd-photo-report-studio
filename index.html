@@ -704,7 +704,7 @@ function drawPreviewText(ctx,el,color){
     const cy=(r.top+r.bottom)/2;
     let best=0,bestDistance=Infinity;
     lines.forEach((line,index)=>{
-      const lr=line.rect,center=(lr.top+lr.bottom)/2;
+      const center=(line.rect.top+line.rect.bottom)/2;
       const distance=Math.abs(cy-center);
       if(distance<bestDistance){bestDistance=distance;best=index;}
     });
@@ -713,20 +713,21 @@ function drawPreviewText(ctx,el,color){
   const fontSize=parseFloat(style.fontSize)||10;
   const lineHeight=style.lineHeight==='normal'?fontSize*1.2:parseFloat(style.lineHeight);
   const weight=style.fontWeight||'400';
-  const fontStyle=style.fontStyle&&style.fontStyle!=='normal'?style.fontStyle+' ':'';
-  const family=style.fontFamily||'Arial';
-  ctx.save();ctx.fillStyle=color;
-  // Coordinates AND font metrics must scale from CSS preview pixels to 1080x1920 export pixels.
-  ctx.font=fontStyle+weight+' '+(fontSize*previewScaleY)+'px '+family;
+  const family='Arial';
+  ctx.save();
+  // Scale the whole drawing context, then use the exact CSS preview font size in CSS pixels.
+  ctx.setTransform(previewScaleX,0,0,previewScaleY,0,0);
+  ctx.fillStyle=color;
+  ctx.font=weight+' '+fontSize+'px '+family;
   ctx.textBaseline='alphabetic';ctx.textAlign='left';
   const spacing=parseFloat(style.letterSpacing);
-  if('letterSpacing' in ctx)ctx.letterSpacing=Number.isFinite(spacing)?(spacing*previewScaleX)+'px':'0px';
+  if('letterSpacing' in ctx)ctx.letterSpacing=Number.isFinite(spacing)?spacing+'px':'0px';
   lines.forEach(line=>{
     if(!line.text)return;
     const lr=line.rect;
-    const x=(lr.left-previewCanvasRect.left)*previewScaleX;
-    const top=(lr.top-previewCanvasRect.top)*previewScaleY;
-    const baseline=top+((lineHeight-fontSize)/2+fontSize*.8)*previewScaleY;
+    const x=lr.left-previewCanvasRect.left;
+    const top=lr.top-previewCanvasRect.top;
+    const baseline=top+(lineHeight-fontSize)/2+fontSize*.8;
     ctx.fillText(line.text,x,baseline);
   });
   ctx.restore();
