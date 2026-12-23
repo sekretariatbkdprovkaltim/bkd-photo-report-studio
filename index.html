@@ -681,62 +681,46 @@ if($('showLogo').checked){
   ctx.fillStyle='#fff';ctx.font='bold 24px Arial';ctx.fillText('BADAN KEPEGAWAIAN DAERAH',195,82);
   ctx.font='22px Arial';ctx.fillText('PROVINSI KALIMANTAN TIMUR',195,119);
 }
-const left=65;
-const fontSizes = fontSnapshot || {
-  title: Number($('titleSize').value) || 25,
-  meta: Number($('metaSize').value) || 10,
-  desc: Number($('descSize').value) || 10,
-  label: Number($('labelSize').value) || 9
-};
-// Canvas export is 1080px wide while the editor preview is 360px wide: use x3.
-ctx.fillStyle='#d6ad60';ctx.fillRect(left,1500,110,7);
-ctx.fillStyle='#cdeaff';
-ctx.font='bold '+(fontSizes.label*3)+'px Arial';
-ctx.letterSpacing='4px';
-ctx.fillText('LAPORAN DOKUMENTASI KEGIATAN',left,1550);
-ctx.letterSpacing='0px';
-
-let title=$('title').value||'Dokumentasi Kegiatan';
-ctx.fillStyle='#fff';
-let titleFont=fontSizes.title*3;
-let titleLines=[];
-const titleMaxLines=6;
-function getTitleLines(fontSize){
-  ctx.font='bold '+fontSize+'px Arial';
-  const words=title.trim().split(/\s+/);
-  const lines=[];
-  let line='';
-  for(const word of words){
-    const test=line?line+' '+word:word;
-    if(ctx.measureText(test).width>950 && line){
-      lines.push(line);
-      line=word;
-    }else{
-      line=test;
-    }
+// Gambar teks berdasarkan posisi aktual elemen pada pratinjau agar
+// pembungkusan baris, ukuran font, letter-spacing, dan jarak vertikal konsisten.
+const previewCanvasRect=$('canvas').getBoundingClientRect();
+function drawPreviewText(ctx,el,color){
+  if(!el || !el.textContent.trim() || getComputedStyle(el).display==='none')return;
+  const style=getComputedStyle(el),textNode=el.firstChild;
+  if(!textNode || textNode.nodeType!==Node.TEXT_NODE)return;
+  const raw=textNode.textContent;
+  const transform=style.textTransform;
+  const displayText=transform==='uppercase'?raw.toUpperCase():transform==='lowercase'?raw.toLowerCase():raw;
+  const range=document.createRange(),lines=[];
+  for(let i=0;i<raw.length;i++){
+    range.setStart(textNode,i);range.setEnd(textNode,i+1);
+    const r=range.getBoundingClientRect();
+    if(!r.width&&!r.height)continue;
+    const top=Math.round(r.top*10)/10;
+    let line=lines.find(v=>v.top===top);
+    if(!line){line={top,left:r.left,text:''};lines.push(line);}
+    line.text+=displayText[i]||'';
   }
-  if(line) lines.push(line);
-  return lines;
+  const fontSize=parseFloat(style.fontSize)||10;
+  const lineHeight=style.lineHeight==='normal'?fontSize*1.2:parseFloat(style.lineHeight);
+  ctx.save();ctx.fillStyle=color;ctx.font=style.font;ctx.textBaseline='alphabetic';ctx.textAlign='left';
+  const spacing=parseFloat(style.letterSpacing);
+  if('letterSpacing' in ctx)ctx.letterSpacing=Number.isFinite(spacing)?spacing+'px':'0px';
+  lines.forEach(line=>{
+    const x=(line.left-previewCanvasRect.left)*3;
+    const top=(line.top-previewCanvasRect.top)*3;
+    const baseline=top+(lineHeight-fontSize)*1.5+fontSize*2.25;
+    ctx.fillText(line.text,x,baseline);
+  });
+  ctx.restore();
 }
-// Fit the complete title into the available footer area; never discard overflow words.
-do {
-  titleLines=getTitleLines(titleFont);
-  if(titleLines.length<=titleMaxLines || titleFont<=27) break;
-  titleFont-=2;
-} while(titleFont>27);
-ctx.font='bold '+titleFont+'px Arial';
-const titleLineHeight=titleFont*1.08;
-let titleY=1615;
-titleLines.forEach((line,index)=>ctx.fillText(line,left,titleY+index*titleLineHeight));
-
-const date=$('date').value?new Date($('date').value+'T00:00:00').toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'}):'';
-const meta=[date,$('location').value].filter(Boolean).join('  •  ');
-const metaY=Math.min(1840, titleY+titleLines.length*titleLineHeight+30);
-ctx.font=(fontSizes.meta*3)+'px Arial';
-ctx.fillStyle='#e3eff8';
-if(meta)ctx.fillText(meta,left,metaY);
-ctx.font=(fontSizes.desc*3)+'px Arial';
-if($('desc').value)wrapText(ctx,$('desc').value,left,Math.min(1885,metaY+42),950,fontSizes.desc*3,1);
+const footerLine=$('canvas').querySelector('.footerline').getBoundingClientRect();
+ctx.fillStyle='#d6ad60';
+ctx.fillRect((footerLine.left-previewCanvasRect.left)*3,(footerLine.top-previewCanvasRect.top)*3,footerLine.width*3,footerLine.height*3);
+drawPreviewText(ctx,$('canvas').querySelector('.eyebrow'),'#cdeaff');
+drawPreviewText(ctx,$('previewTitle'),'#ffffff');
+drawPreviewText(ctx,$('previewMeta'),'#e3eff8');
+drawPreviewText(ctx,$('previewDesc'),'#ffffff');
 return await new Promise(resolve=>c.toBlob(resolve,'image/png'));}
 function cover(ctx,img,x,y,w,h,panX=0,panY=0){
  if(fitMode==='contain'){
