@@ -684,6 +684,7 @@ if($('showLogo').checked){
 // Gambar teks berdasarkan posisi aktual elemen pada pratinjau agar
 // pembungkusan baris, ukuran font, letter-spacing, dan jarak vertikal konsisten.
 const previewCanvasRect=$('canvas').getBoundingClientRect();
+const previewScaleX=1080/previewCanvasRect.width,previewScaleY=1920/previewCanvasRect.height;
 function drawPreviewText(ctx,el,color){
   if(!el || !el.textContent.trim() || getComputedStyle(el).display==='none')return;
   const style=getComputedStyle(el),textNode=el.firstChild;
@@ -707,16 +708,16 @@ function drawPreviewText(ctx,el,color){
   const spacing=parseFloat(style.letterSpacing);
   if('letterSpacing' in ctx)ctx.letterSpacing=Number.isFinite(spacing)?spacing+'px':'0px';
   lines.forEach(line=>{
-    const x=(line.left-previewCanvasRect.left)*3;
-    const top=(line.top-previewCanvasRect.top)*3;
-    const baseline=top+(lineHeight-fontSize)*1.5+fontSize*2.25;
+    const x=(line.left-previewCanvasRect.left)*previewScaleX;
+    const top=(line.top-previewCanvasRect.top)*previewScaleY;
+    const baseline=top+((lineHeight-fontSize)/2+fontSize*.8)*previewScaleY;
     ctx.fillText(line.text,x,baseline);
   });
   ctx.restore();
 }
 const footerLine=$('canvas').querySelector('.footerline').getBoundingClientRect();
 ctx.fillStyle='#d6ad60';
-ctx.fillRect((footerLine.left-previewCanvasRect.left)*3,(footerLine.top-previewCanvasRect.top)*3,footerLine.width*3,footerLine.height*3);
+ctx.fillRect((footerLine.left-previewCanvasRect.left)*previewScaleX,(footerLine.top-previewCanvasRect.top)*previewScaleY,footerLine.width*previewScaleX,footerLine.height*previewScaleY);
 drawPreviewText(ctx,$('canvas').querySelector('.eyebrow'),'#cdeaff');
 drawPreviewText(ctx,$('previewTitle'),'#ffffff');
 drawPreviewText(ctx,$('previewMeta'),'#e3eff8');
