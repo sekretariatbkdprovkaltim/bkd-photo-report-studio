@@ -692,24 +692,40 @@ function drawPreviewText(ctx,el,color){
   const raw=textNode.textContent;
   const transform=style.textTransform;
   const displayText=transform==='uppercase'?raw.toUpperCase():transform==='lowercase'?raw.toLowerCase():raw;
-  const range=document.createRange(),lines=[];
+  const range=document.createRange();
+  range.selectNodeContents(el);
+  const lineRects=Array.from(range.getClientRects()).filter(r=>r.width&&r.height);
+  if(!lineRects.length)return;
+  const lines=lineRects.map(r=>({rect:r,text:''}));
   for(let i=0;i<raw.length;i++){
     range.setStart(textNode,i);range.setEnd(textNode,i+1);
     const r=range.getBoundingClientRect();
     if(!r.width&&!r.height)continue;
-    const top=Math.round(r.top*10)/10;
-    let line=lines.find(v=>v.top===top);
-    if(!line){line={top,left:r.left,text:''};lines.push(line);}
-    line.text+=displayText[i]||'';
+    const cy=(r.top+r.bottom)/2;
+    let best=0,bestDistance=Infinity;
+    lines.forEach((line,index)=>{
+      const lr=line.rect,center=(lr.top+lr.bottom)/2;
+      const distance=Math.abs(cy-center);
+      if(distance<bestDistance){bestDistance=distance;best=index;}
+    });
+    lines[best].text+=displayText[i]||'';
   }
   const fontSize=parseFloat(style.fontSize)||10;
   const lineHeight=style.lineHeight==='normal'?fontSize*1.2:parseFloat(style.lineHeight);
-  ctx.save();ctx.fillStyle=color;ctx.font=style.font;ctx.textBaseline='alphabetic';ctx.textAlign='left';
+  const weight=style.fontWeight||'400';
+  const fontStyle=style.fontStyle&&style.fontStyle!=='normal'?style.fontStyle+' ':'';
+  const family=style.fontFamily||'Arial';
+  ctx.save();ctx.fillStyle=color;
+  // Set Canvas font properties explicitly; CSS font shorthand may not parse reliably.
+  ctx.font=fontStyle+weight+' '+fontSize+'px '+family;
+  ctx.textBaseline='alphabetic';ctx.textAlign='left';
   const spacing=parseFloat(style.letterSpacing);
   if('letterSpacing' in ctx)ctx.letterSpacing=Number.isFinite(spacing)?spacing+'px':'0px';
   lines.forEach(line=>{
-    const x=(line.left-previewCanvasRect.left)*previewScaleX;
-    const top=(line.top-previewCanvasRect.top)*previewScaleY;
+    if(!line.text)return;
+    const lr=line.rect;
+    const x=(lr.left-previewCanvasRect.left)*previewScaleX;
+    const top=(lr.top-previewCanvasRect.top)*previewScaleY;
     const baseline=top+((lineHeight-fontSize)/2+fontSize*.8)*previewScaleY;
     ctx.fillText(line.text,x,baseline);
   });
