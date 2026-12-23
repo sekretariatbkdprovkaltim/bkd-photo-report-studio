@@ -87,6 +87,15 @@ main{padding:0 12px}.photo-item{align-items:flex-start;padding:10px;gap:10px}.ph
  .mobile-editor-actions{display:flex;gap:8px;margin-top:8px}.mobile-editor-actions button{flex:1;border:0;border-radius:9px;padding:11px;background:#eaf2f9;color:#102d50;font-weight:700}
  .mobile-editor-pane .checkrow{margin:0 0 8px;color:#26384b}
 }
+
+/* Mobile Android scroll optimization */
+@media(max-width:800px){
+  .panel{box-shadow:0 2px 8px #17385b08}
+  #canvas{box-shadow:0 3px 12px #152b4418}
+  #freeZoomControls{position:static;box-shadow:none}
+  .photo-cell:has(.empty){touch-action:pan-y;cursor:default}
+  #photoGrid:has(.empty){touch-action:pan-y}
+}
 </style>
 </head>
 <body>
